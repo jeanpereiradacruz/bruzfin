@@ -25,7 +25,7 @@
         <archunit.version>1.5.1</archunit.version>
         <jmolecules.version>2025.0.2</jmolecules.version>
         <testcontainers-keycloak.version>4.4.0</testcontainers-keycloak.version>
-        <bucket4j.version>8.22.0</bucket4j.version>
+        <bucket4j.version>8.23.0</bucket4j.version>
     </properties>
 
     <dependencyManagement>

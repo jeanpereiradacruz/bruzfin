@@ -113,10 +113,15 @@ services:
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
       JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=50 -Xms256m -Xmx768m
-      # Placeholders do realm-bruzfin.json. Local: Mailpit; o Brevo entra no KAN-22.
+      # SMTP do realm (placeholders do bruzfin-realm.json). Padrão: Mailpit; Brevo só pelo .env (KAN-22).
       BRUZFIN_SMTP_HOST: ${BRUZFIN_SMTP_HOST:-mailpit}
       BRUZFIN_SMTP_PORT: ${BRUZFIN_SMTP_PORT:-1025}
       BRUZFIN_SMTP_FROM: ${BRUZFIN_SMTP_FROM:-nao-responda@bruzfin.local}
+      BRUZFIN_SMTP_AUTH: ${BRUZFIN_SMTP_AUTH:-false}
+      BRUZFIN_SMTP_USER: ${BRUZFIN_SMTP_USER:-}
+      BRUZFIN_SMTP_PASSWORD: ${BRUZFIN_SMTP_PASSWORD:-}
+      BRUZFIN_SMTP_STARTTLS: ${BRUZFIN_SMTP_STARTTLS:-false}
+      BRUZFIN_SMTP_SSL: ${BRUZFIN_SMTP_SSL:-false}
     volumes:
       - ./keycloak/bruzfin-realm.json:/opt/keycloak/data/import/bruzfin-realm.json:ro
       # Tema BruzFin (KAN-23): `pnpm --filter @bruzfin/keycloak-theme build:jar` gera o .jar aqui.

@@ -8,8 +8,7 @@ name: Cadastro com confirmação de email
 tags: [auth]
 ---
 - runScript: scripts/new-email.js
-- launchApp:
-    clearState: true
+- runFlow: subflows/open-app.yaml
 - extendedWaitUntil:
     visible: "Entrar na sua conta"
     timeout: 60000
@@ -19,12 +18,13 @@ tags: [auth]
     visible: "Sobrenome"
     timeout: 20000
 # Sem campo de senha: com a verificação de email ligada, a senha é criada depois do link.
-- assertNotVisible: "Crie uma senha"
+- assertNotVisible: "Senha"
 - tapOn: "Nome"
 - inputText: "Pessoa"
 - tapOn: "Sobrenome"
 - inputText: "Cadastro"
-- tapOn: "voce@exemplo.com"
+# O Chrome não expõe o placeholder dos campos: eles são achados pelos rótulos.
+- tapOn: "Email"
 - inputText: ${output.email}
 - hideKeyboard
 # O título da página também é "Criar conta": o botão é o segundo.
@@ -39,25 +39,38 @@ tags: [auth]
     env:
       EMAIL: ${output.email}
 - openLink: ${output.link}
+# Na primeira vez, o Chrome pergunta sobre notificações por cima da página.
 - extendedWaitUntil:
-    visible: "Crie sua senha"
+    visible: ".*execution=UPDATE_PASSWORD.*|No thanks"
     timeout: 20000
-- tapOn: "Crie uma senha"
-- inputText: "curta1"
-- tapOn: "Repita a senha"
-- inputText: "curta1"
-- hideKeyboard
-- tapOn: "Salvar senha"
+- runFlow:
+    when:
+      visible: "No thanks"
+    commands:
+      - tapOn: "No thanks"
+# No Chrome (fora do Custom Tab) o conteúdo da página não aparece na árvore de acessibilidade:
+# a tela "Crie sua senha" é reconhecida pela URL e os campos são preenchidos pelo teclado.
+# Senha fraca e mensagens da tela já são cobertas pelo KeycloakEmailIT e pelos testes do tema.
 - extendedWaitUntil:
-    visible: "A senha precisa ter pelo menos 8 caracteres."
-    timeout: 10000
-- tapOn: "Crie uma senha"
+    visible: ".*execution=UPDATE_PASSWORD.*"
+    timeout: 20000
+- tapOn:
+    point: "50%,47%"
 - inputText: "Cadastro1234"
-- tapOn: "Repita a senha"
+# Tab passa pelo botão de mostrar a senha antes de chegar ao campo de confirmação.
+- pressKey: Tab
+- pressKey: Tab
 - inputText: "Cadastro1234"
-- hideKeyboard
-- tapOn: "Salvar senha"
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Olá, Pessoa"
     timeout: 30000
 - assertVisible: "Início"
+# Sai da conta: encerra a sessão SSO no Chrome para os outros fluxos começarem do zero.
+- tapOn:
+    id: "home-settings"
+- tapOn:
+    id: "settings-sign-out"
+- extendedWaitUntil:
+    visible: "Entrar na sua conta"
+    timeout: 20000

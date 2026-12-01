@@ -1,0 +1,63 @@
+# E2E (KAN-24): cadastro só com nome e email, confirmação pelo link do email e senha criada depois.
+# Pré-requisitos de login.yaml, mais: o Keycloak local mandando email para o Mailpit (padrão do .env.example)
+# e o Mailpit em http://localhost:8025 na máquina que roda o Maestro.
+# O link é aberto no Chrome, que divide os cookies com o Custom Tab do app: o Keycloak continua o mesmo
+# cadastro, pede a senha e devolve o código para o app (bruzfin://auth/callback).
+appId: com.bruzfin.app
+name: Cadastro com confirmação de email
+tags: [auth]
+---
+- runScript: scripts/new-email.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Entrar na sua conta"
+    timeout: 60000
+- tapOn:
+    id: "welcome-sign-up"
+- extendedWaitUntil:
+    visible: "Sobrenome"
+    timeout: 20000
+# Sem campo de senha: com a verificação de email ligada, a senha é criada depois do link.
+- assertNotVisible: "Crie uma senha"
+- tapOn: "Nome"
+- inputText: "Pessoa"
+- tapOn: "Sobrenome"
+- inputText: "Cadastro"
+- tapOn: "voce@exemplo.com"
+- inputText: ${output.email}
+- hideKeyboard
+# O título da página também é "Criar conta": o botão é o segundo.
+- tapOn:
+    text: "Criar conta"
+    index: 1
+- extendedWaitUntil:
+    visible: "Confira seu email"
+    timeout: 20000
+- runScript:
+    file: scripts/mailpit-verification-link.js
+    env:
+      EMAIL: ${output.email}
+- openLink: ${output.link}
+- extendedWaitUntil:
+    visible: "Crie sua senha"
+    timeout: 20000
+- tapOn: "Crie uma senha"
+- inputText: "curta1"
+- tapOn: "Repita a senha"
+- inputText: "curta1"
+- hideKeyboard
+- tapOn: "Salvar senha"
+- extendedWaitUntil:
+    visible: "A senha precisa ter pelo menos 8 caracteres."
+    timeout: 10000
+- tapOn: "Crie uma senha"
+- inputText: "Cadastro1234"
+- tapOn: "Repita a senha"
+- inputText: "Cadastro1234"
+- hideKeyboard
+- tapOn: "Salvar senha"
+- extendedWaitUntil:
+    visible: "Olá, Pessoa"
+    timeout: 30000
+- assertVisible: "Início"

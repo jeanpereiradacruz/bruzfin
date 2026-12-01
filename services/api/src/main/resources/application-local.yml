@@ -1,6 +1,10 @@
 # Profile para desenvolvimento local com o Docker Compose (infra/compose, KAN-19).
 # Credenciais vêm de variáveis de ambiente; os valores padrão são os do .env.example
 # e só servem para a máquina local.
+# Porta 8280 (não a 8080 padrão): 8080/8081 ficam livres para outras aplicações na máquina (KAN-32).
+server:
+  port: ${BRUZFIN_API_PORT:8280}
+
 spring:
   datasource:
     url: ${BRUZFIN_DB_URL:jdbc:postgresql://localhost:5432/bruzfin}

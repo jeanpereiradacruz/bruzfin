@@ -67,9 +67,14 @@ Rodando local no emulador ou celular (USB):
 
 ```bash
 docker compose -f infra/compose/docker-compose.yml up -d                     # Keycloak em :8180
-(cd services/api && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local)  # API em :8080
-adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180               # localhost do aparelho → máquina
+(cd services/api && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local)  # API em :8280
+adb reverse tcp:8280 tcp:8280 && adb reverse tcp:8180 tcp:8180 && adb reverse tcp:8281 tcp:8281  # localhost do aparelho → máquina
+pnpm start                                                                    # Metro em :8281
 ```
+
+As portas 8080 e 8081 ficam livres para outras aplicações: a API usa 8280 (`BRUZFIN_API_PORT` muda) e o
+Metro 8281. O dev build já sai com a porta do Metro embutida (`pnpm android` = `expo run:android --port 8281`);
+um dev build antigo, feito com a 8081, precisa ser refeito.
 
 Usuários de teste: `usuario@bruzfin.local` e `convidado@bruzfin.local`, senha `Teste1234`. Errar a senha 5 vezes bloqueia a conta por
 alguns minutos (proteção contra força bruta do realm).

@@ -5,7 +5,7 @@ export const AUTH_REDIRECT_URI = 'bruzfin://auth/callback';
 
 /** Valores do ambiente local (Docker Compose + `adb reverse`). Só usados em desenvolvimento. */
 const localDefaults = {
-  apiUrl: 'http://localhost:8080',
+  apiUrl: 'http://localhost:8280',
   authIssuer: 'http://localhost:8180/realms/bruzfin',
   authClientId: 'bruzfin-mobile',
 } as const;

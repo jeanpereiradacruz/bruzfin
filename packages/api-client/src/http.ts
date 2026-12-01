@@ -11,7 +11,7 @@ export type AccessTokenProvider = () =>
   | Promise<string | null | undefined>;
 
 export interface ApiClientConfig {
-  /** Ex.: `http://localhost:8080` no emulador (com `adb reverse tcp:8080 tcp:8080`). */
+  /** Ex.: `http://localhost:8280` no emulador (com `adb reverse tcp:8280 tcp:8280`). */
   baseUrl: string;
   /** Devolve o access token atual; sem token, a requisição vai sem `Authorization`. */
   getAccessToken?: AccessTokenProvider;

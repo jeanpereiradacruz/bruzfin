@@ -1,0 +1,23 @@
+# Conecta o dev build ao Metro em localhost:8281 (KAN-32). A porta não é a padrão (8081), então o
+# dev launcher não acha o servidor sozinho: o link do dev client abre o app já conectado, sem o botão
+# flutuante "Tools" (que fica por cima do botão de Configurações) e sem o tour do menu de desenvolvedor.
+# Ao reabrir sem limpar os dados, o launcher já carrega o último servidor e o link não é necessário.
+appId: com.bruzfin.app
+---
+- extendedWaitUntil:
+    visible: "DEVELOPMENT SERVERS|Entrar na sua conta|Olá, .*|Desbloquear o BruzFin"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "DEVELOPMENT SERVERS"
+    commands:
+      - openLink: "exp+bruzfin://?__expo_url=http%3A%2F%2Flocalhost%3A8281&__expo_disable_fab=1&__expo_disable_onboarding=1"
+      # Com o estado limpo, o menu de desenvolvedor ainda abre uma vez.
+      - extendedWaitUntil:
+          visible: "Open React Native dev menu|Entrar na sua conta|Olá, .*"
+          timeout: 30000
+      - runFlow:
+          when:
+            visible: "Open React Native dev menu"
+          commands:
+            - tapOn: "Close"

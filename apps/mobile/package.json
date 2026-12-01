@@ -5,8 +5,8 @@
   "description": "App Android do BruzFin (Expo + React Native)",
   "main": "index.ts",
   "scripts": {
-    "start": "expo start --dev-client",
-    "android": "expo run:android",
+    "start": "expo start --dev-client --port 8281",
+    "android": "expo run:android --port 8281",
     "prebuild": "expo prebuild --platform android --clean",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",

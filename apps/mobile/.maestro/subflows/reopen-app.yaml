@@ -1,0 +1,6 @@
+# Fecha e reabre o app mantendo os dados (sessão no Keystore), conectado ao Metro.
+appId: com.bruzfin.app
+---
+- stopApp
+- launchApp
+- runFlow: connect-metro.yaml

@@ -4,8 +4,7 @@ appId: com.bruzfin.app
 name: Cancelar login
 tags: [auth]
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/open-app.yaml
 - extendedWaitUntil:
     visible: "Entrar na sua conta"
     timeout: 60000

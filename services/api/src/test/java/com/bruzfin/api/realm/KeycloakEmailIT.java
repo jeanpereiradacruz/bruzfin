@@ -1,17 +1,23 @@
 package com.bruzfin.api.realm;
 
+import static com.bruzfin.api.support.KeycloakPkce.CLIENT_ID;
+import static com.bruzfin.api.support.KeycloakPkce.REDIRECT_URI;
+import static com.bruzfin.api.support.KeycloakPkce.TEST_PASSWORD;
 import static com.bruzfin.api.support.KeycloakPkce.TEST_USER;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bruzfin.api.support.KeycloakPkce;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import java.net.URI;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,11 +33,16 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Emails de sistema do realm {@code bruzfin} (KAN-22): o SMTP vem das variáveis de ambiente do compose
- * (aqui, o Mailpit) e os links de verificação e de recuperação de senha têm a validade combinada.
+ * Emails de sistema e cadastro do realm {@code bruzfin}, com o Keycloak mandando para um Mailpit de verdade.
+ * <ul>
+ *   <li>KAN-22: o SMTP vem das variáveis do compose e os links têm a validade combinada;</li>
+ *   <li>KAN-24: cadastro sem senha, confirmação do email e senha criada depois, no mesmo navegador ou em outro.</li>
+ * </ul>
+ * O container usa o tema padrão do Keycloak (o .jar do tema BruzFin não é montado): aqui se testa o fluxo,
+ * não a aparência.
  */
 @Testcontainers(disabledWithoutDocker = true)
-@DisplayName("Emails de sistema do realm bruzfin")
+@DisplayName("Emails de sistema e cadastro no realm bruzfin")
 class KeycloakEmailIT {
 
     private static final Network NETWORK = Network.newNetwork();
@@ -55,7 +66,8 @@ class KeycloakEmailIT {
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
-    private static final Pattern ACTION_TOKEN = Pattern.compile("[?&]key=([A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+)");
+    private static final Pattern ACTION_TOKEN_LINK = Pattern.compile(
+            "https?://\\S+/login-actions/action-token\\?key=([A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+)\\S*");
 
     @BeforeEach
     void emptyMailbox() {
@@ -65,19 +77,11 @@ class KeycloakEmailIT {
     @Test
     @DisplayName("recuperar senha envia o email pelo SMTP configurado, com link válido por 30 minutos")
     void resetPasswordEmailExpiresIn30Minutes() {
-        KeycloakPkce keycloak = new KeycloakPkce(KEYCLOAK.getAuthServerUrl());
-        HttpResponse<String> login = keycloak.authorize(Map.of("code_challenge", "a".repeat(43), "code_challenge_method", "S256"));
-        String resetUrl = href(login.body(), "login-actions/reset-credentials");
-        HttpResponse<String> resetPage = send(HttpRequest.newBuilder(absolute(resetUrl))
-                .header("Cookie", cookies(login))
-                .GET().build());
-        String action = formAction(resetPage.body(), "kc-reset-password-form");
+        Browser browser = new Browser();
+        HttpResponse<String> login = browser.get(authorizeUrl(KeycloakPkce.challenge(KeycloakPkce.newVerifier()), false));
+        HttpResponse<String> resetPage = browser.get(href(login.body(), "login-actions/reset-credentials"));
 
-        send(HttpRequest.newBuilder(absolute(action))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .header("Cookie", cookies(login) + "; " + cookies(resetPage))
-                .POST(HttpRequest.BodyPublishers.ofString("username=" + URLEncoder.encode(TEST_USER, StandardCharsets.UTF_8)))
-                .build());
+        browser.post(formAction(resetPage.body(), "kc-reset-password-form"), Map.of("username", TEST_USER));
 
         JsonNode email = latestEmailTo(TEST_USER);
         assertThat(email.get("From").get("Address").asString()).isEqualTo("nao-responda@bruzfin.test");
@@ -85,28 +89,60 @@ class KeycloakEmailIT {
     }
 
     @Test
-    @DisplayName("cadastro envia a verificação de email com link válido por 12 horas")
-    void signUpVerificationEmailExpiresIn12Hours() {
-        String newUser = "cadastro-" + System.nanoTime() + "@bruzfin.test";
-        KeycloakPkce keycloak = new KeycloakPkce(KEYCLOAK.getAuthServerUrl());
-        HttpResponse<String> register = keycloak.authorize(Map.of(
-                "code_challenge", "a".repeat(43), "code_challenge_method", "S256", "prompt", "create"));
-        String action = formAction(register.body(), "kc-register-form");
+    @DisplayName("cadastro: sem senha no formulário, entra só depois de confirmar o email e criar a senha")
+    void signUpConfirmsEmailThenCreatesPassword() {
+        String newUser = uniqueEmail();
+        String verifier = KeycloakPkce.newVerifier();
+        Browser browser = new Browser();
 
-        HttpResponse<String> submitted = send(HttpRequest.newBuilder(absolute(action))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .header("Cookie", cookies(register))
-                .POST(HttpRequest.BodyPublishers.ofString(registrationForm(register.body(), newUser)))
-                .build());
-        assertThat(submitted.statusCode()).as("cadastro aceito").isEqualTo(302);
-        // O email sai quando o navegador abre a tela "Confira seu email" (ação pendente VERIFY_EMAIL).
-        send(HttpRequest.newBuilder(absolute(KeycloakPkce.location(submitted)))
-                .header("Cookie", cookies(register) + "; " + cookies(submitted))
-                .GET().build());
+        HttpResponse<String> verifyStep = register(browser, verifier, newUser);
+        assertThat(KeycloakPkce.location(verifyStep))
+                .as("sem confirmar o email, o app não recebe o código")
+                .doesNotStartWith(REDIRECT_URI)
+                .contains("execution=VERIFY_EMAIL");
+        browser.get(KeycloakPkce.location(verifyStep)); // tela "Confira seu email": o email sai aqui
 
-        // A validade vem de actionTokenGeneratedByUserLifespan.verify-email: só vale para o link do cadastro
-        // (o envio pelo console de administração usa a validade de ações do admin).
-        assertThat(lifespanSeconds(latestEmailTo(newUser))).isEqualTo(Duration.ofHours(12).toSeconds());
+        JsonNode email = latestEmailTo(newUser);
+        // Vem de actionTokenGeneratedByUserLifespan.verify-email (o envio pelo console usa a validade do admin).
+        assertThat(lifespanSeconds(email)).isEqualTo(Duration.ofHours(12).toSeconds());
+
+        HttpResponse<String> confirmed = browser.get(verificationLink(email));
+        assertThat(KeycloakPkce.location(confirmed)).contains("execution=UPDATE_PASSWORD");
+        HttpResponse<String> passwordPage = browser.get(KeycloakPkce.location(confirmed));
+
+        String action = formAction(passwordPage.body(), "kc-passwd-update-form");
+        HttpResponse<String> weak = browser.post(action, Map.of("password-new", "curta", "password-confirm", "curta"));
+        assertThat(KeycloakPkce.location(weak)).as("senha fraca é recusada").isEmpty();
+
+        HttpResponse<String> done = browser.post(formAction(weak.body(), "kc-passwd-update-form"),
+                Map.of("password-new", TEST_PASSWORD, "password-confirm", TEST_PASSWORD));
+        String callback = KeycloakPkce.location(done);
+        assertThat(callback).startsWith(REDIRECT_URI);
+
+        JsonNode claims = exchange(callback, verifier);
+        assertThat(claims.get("email").asString()).isEqualTo(newUser);
+        assertThat(claims.get("email_verified").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("cadastro com o link aberto em outro navegador: cria a senha lá e entra normalmente pelo app")
+    void signUpConfirmedInAnotherBrowser() {
+        String newUser = uniqueEmail();
+        Browser app = new Browser();
+        HttpResponse<String> verifyStep = register(app, KeycloakPkce.newVerifier(), newUser);
+        app.get(KeycloakPkce.location(verifyStep));
+
+        Browser other = new Browser();
+        HttpResponse<String> confirmPage = other.get(verificationLink(latestEmailTo(newUser)));
+        HttpResponse<String> confirmed = other.get(href(confirmPage.body(), "login-actions/action-token"));
+        assertThat(KeycloakPkce.location(confirmed)).contains("execution=UPDATE_PASSWORD");
+        HttpResponse<String> passwordPage = other.get(KeycloakPkce.location(confirmed));
+        HttpResponse<String> done = other.post(formAction(passwordPage.body(), "kc-passwd-update-form"),
+                Map.of("password-new", TEST_PASSWORD, "password-confirm", TEST_PASSWORD));
+        assertThat(KeycloakPkce.location(done)).as("fora do app não há para onde voltar").doesNotStartWith(REDIRECT_URI);
+
+        JsonNode claims = KeycloakPkce.claims(new KeycloakPkce(KEYCLOAK.getAuthServerUrl()).accessToken(newUser));
+        assertThat(claims.get("email_verified").asBoolean()).isTrue();
     }
 
     @Test
@@ -119,32 +155,52 @@ class KeycloakEmailIT {
         assertThat(verifyEmail.get("config").get("emailResendCooldownSeconds").asString()).isEqualTo("120");
     }
 
-    /** Preenche os campos do formulário de cadastro do tema padrão (a senha só aparece se o realm pedir). */
-    private static String registrationForm(String html, String email) {
-        String form = html.substring(html.indexOf("id=\"kc-register-form\""));
-        form = form.substring(0, form.indexOf("</form>"));
-        Matcher inputs = Pattern.compile("<input[^>]*name=\"([^\"]+)\"(?:[^>]*value=\"([^\"]*)\")?").matcher(form);
-        Map<String, String> values = new java.util.LinkedHashMap<>();
-        while (inputs.find()) {
-            String name = inputs.group(1);
-            String value = switch (name) {
-                case "email", "username" -> email;
-                case "firstName" -> "Pessoa";
-                case "lastName" -> "Teste";
-                case "password", "password-confirm" -> "Cadastro1234";
-                default -> inputs.group(2) == null ? "" : inputs.group(2);
-            };
-            values.put(name, value);
+    /** Abre o cadastro ({@code prompt=create}) e envia nome e email; devolve a resposta do envio. */
+    private static HttpResponse<String> register(Browser browser, String verifier, String email) {
+        HttpResponse<String> page = browser.get(authorizeUrl(KeycloakPkce.challenge(verifier), true));
+        String form = formAction(page.body(), "kc-register-form");
+        assertThat(inputNames(page.body(), "kc-register-form"))
+                .as("com verificação de email, a senha é criada depois")
+                .doesNotContain("password");
+        HttpResponse<String> submitted = browser.post(form, Map.of(
+                "email", email, "firstName", "Pessoa", "lastName", "Teste"));
+        assertThat(submitted.statusCode()).as("cadastro aceito").isEqualTo(302);
+        return submitted;
+    }
+
+    private static JsonNode exchange(String callback, String verifier) {
+        String code = Pattern.compile("[?&]code=([^&]+)").matcher(callback).results()
+                .map(match -> URLDecoder.decode(match.group(1), StandardCharsets.UTF_8))
+                .findFirst().orElseThrow();
+        HttpResponse<String> tokens = new KeycloakPkce(KEYCLOAK.getAuthServerUrl()).token(Map.of(
+                "grant_type", "authorization_code", "code", code, "redirect_uri", REDIRECT_URI, "code_verifier", verifier));
+        assertThat(tokens.statusCode()).isEqualTo(200);
+        return KeycloakPkce.claims(KeycloakPkce.json(tokens.body()).get("access_token").asString());
+    }
+
+    private static String authorizeUrl(String challenge, boolean signUp) {
+        Map<String, String> params = new LinkedHashMap<>(Map.of(
+                "client_id", CLIENT_ID, "redirect_uri", REDIRECT_URI, "response_type", "code", "scope", "openid",
+                "state", "s", "code_challenge", challenge, "code_challenge_method", "S256"));
+        if (signUp) {
+            params.put("prompt", "create");
         }
-        return values.entrySet().stream()
-                .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
-                        + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
-                .collect(Collectors.joining("&"));
+        return KEYCLOAK.getAuthServerUrl() + "/realms/bruzfin/protocol/openid-connect/auth?" + form(params);
+    }
+
+    private static String uniqueEmail() {
+        return "cadastro-" + System.nanoTime() + "@bruzfin.test";
+    }
+
+    private static String verificationLink(JsonNode email) {
+        Matcher matcher = ACTION_TOKEN_LINK.matcher(email.get("Text").asString());
+        assertThat(matcher.find()).as("link com action token no email").isTrue();
+        return matcher.group();
     }
 
     /** Validade do action token do link ({@code exp - iat}), em segundos. */
     private static long lifespanSeconds(JsonNode email) {
-        Matcher matcher = ACTION_TOKEN.matcher(email.get("Text").asString());
+        Matcher matcher = ACTION_TOKEN_LINK.matcher(email.get("Text").asString());
         assertThat(matcher.find()).as("link com action token no email").isTrue();
         JsonNode claims = KeycloakPkce.claims(matcher.group(1));
         return claims.get("exp").asLong() - claims.get("iat").asLong();
@@ -174,15 +230,12 @@ class KeycloakEmailIT {
     }
 
     private static String adminToken() {
-        String form = Map.of("grant_type", "password", "client_id", "admin-cli",
-                        "username", KEYCLOAK.getAdminUsername(), "password", KEYCLOAK.getAdminPassword())
-                .entrySet().stream()
-                .map(e -> e.getKey() + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
-                .collect(Collectors.joining("&"));
         HttpResponse<String> response = send(HttpRequest.newBuilder(
                         URI.create(KEYCLOAK.getAuthServerUrl() + "/realms/master/protocol/openid-connect/token"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(form)).build());
+                .POST(HttpRequest.BodyPublishers.ofString(form(Map.of("grant_type", "password", "client_id", "admin-cli",
+                        "username", KEYCLOAK.getAdminUsername(), "password", KEYCLOAK.getAdminPassword()))))
+                .build());
         return KeycloakPkce.json(response.body()).get("access_token").asString();
     }
 
@@ -192,10 +245,6 @@ class KeycloakEmailIT {
 
     private static URI mailpit(String path) {
         return URI.create("http://" + MAILPIT.getHost() + ":" + MAILPIT.getMappedPort(8025) + path);
-    }
-
-    private static URI absolute(String url) {
-        return URI.create(KEYCLOAK.getAuthServerUrl()).resolve(url);
     }
 
     private static String href(String html, String contains) {
@@ -210,11 +259,17 @@ class KeycloakEmailIT {
         return matcher.group(1).replace("&amp;", "&");
     }
 
-    /** Mesmo motivo do {@link KeycloakPkce}: os cookies do Keycloak são {@code Secure} e o java.net não os reenvia. */
-    private static String cookies(HttpResponse<?> response) {
-        return response.headers().allValues("Set-Cookie").stream()
-                .map(cookie -> cookie.split(";", 2)[0])
-                .collect(Collectors.joining("; "));
+    private static List<String> inputNames(String html, String formId) {
+        String form = html.substring(html.indexOf("id=\"" + formId + "\""));
+        form = form.substring(0, form.indexOf("</form>"));
+        return Pattern.compile("<input[^>]*name=\"([^\"]+)\"").matcher(form).results().map(m -> m.group(1)).toList();
+    }
+
+    private static String form(Map<String, String> params) {
+        return params.entrySet().stream()
+                .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
+                        + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
+                .collect(Collectors.joining("&"));
     }
 
     private static HttpResponse<String> send(HttpRequest request) {
@@ -225,6 +280,48 @@ class KeycloakEmailIT {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Um navegador: guarda os cookies entre as páginas. Os cookies do Keycloak 26 são {@code Secure} e o
+     * java.net não os reenvia por HTTP, então são repassados à mão (como o navegador faz em localhost).
+     */
+    private static final class Browser {
+
+        private final Map<String, String> cookies = new LinkedHashMap<>();
+
+        HttpResponse<String> get(String url) {
+            return remember(send(request(url).GET().build()));
+        }
+
+        HttpResponse<String> post(String url, Map<String, String> fields) {
+            return remember(send(request(url)
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                    .POST(HttpRequest.BodyPublishers.ofString(form(fields)))
+                    .build()));
+        }
+
+        private HttpRequest.Builder request(String url) {
+            HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(KEYCLOAK.getAuthServerUrl()).resolve(url));
+            if (!cookies.isEmpty()) {
+                builder.header("Cookie", cookies.entrySet().stream()
+                        .map(e -> e.getKey() + "=" + e.getValue())
+                        .collect(Collectors.joining("; ")));
+            }
+            return builder;
+        }
+
+        private HttpResponse<String> remember(HttpResponse<String> response) {
+            response.headers().allValues("Set-Cookie").forEach(header -> {
+                String[] pair = header.split(";", 2)[0].split("=", 2);
+                if (pair.length == 2 && !pair[1].isEmpty()) {
+                    cookies.put(pair[0], pair[1]);
+                } else {
+                    cookies.remove(pair[0]);
+                }
+            });
+            return response;
         }
     }
 }

@@ -104,6 +104,11 @@ const { useI18n, ofTypeI18n } = i18nBuilder
         'Este link de confirmação não vale mais. Talvez o email já esteja confirmado: tente entrar.',
       accountPasswordUpdatedMessage: 'Senha salva.',
       accountUpdatedMessage: 'Sua conta está pronta.',
+      // Cadastro concluído em outro navegador (link do email aberto fora do app).
+      accountUpdatedTitle: 'Conta pronta',
+      // A aba do app ficou para trás depois que o cadastro terminou em outro navegador.
+      cookieNotFoundMessage:
+        'Esta página ficou para trás. Volte para a entrada e entre com seu email e senha.',
     },
   })
   .build();

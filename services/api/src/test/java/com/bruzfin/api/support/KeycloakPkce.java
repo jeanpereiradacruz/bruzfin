@@ -158,7 +158,13 @@ public final class KeycloakPkce {
                 .collect(Collectors.joining("&"));
     }
 
-    private static String challenge(String verifier) {
+    /** Novo {@code code_verifier} do PKCE. */
+    public static String newVerifier() {
+        return randomUrlSafe(48);
+    }
+
+    /** {@code code_challenge} S256 do verificador. */
+    public static String challenge(String verifier) {
         try {
             return base64Url(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
         } catch (NoSuchAlgorithmException e) {

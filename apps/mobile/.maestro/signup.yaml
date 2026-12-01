@@ -1,0 +1,76 @@
+# E2E (KAN-24): cadastro só com nome e email, confirmação pelo link do email e senha criada depois.
+# Pré-requisitos de login.yaml, mais: o Keycloak local mandando email para o Mailpit (padrão do .env.example)
+# e o Mailpit em http://localhost:8025 na máquina que roda o Maestro.
+# O link é aberto no Chrome, que divide os cookies com o Custom Tab do app: o Keycloak continua o mesmo
+# cadastro, pede a senha e devolve o código para o app (bruzfin://auth/callback).
+appId: com.bruzfin.app
+name: Cadastro com confirmação de email
+tags: [auth]
+---
+- runScript: scripts/new-email.js
+- runFlow: subflows/open-app.yaml
+- extendedWaitUntil:
+    visible: "Entrar na sua conta"
+    timeout: 60000
+- tapOn:
+    id: "welcome-sign-up"
+- extendedWaitUntil:
+    visible: "Sobrenome"
+    timeout: 20000
+# Sem campo de senha: com a verificação de email ligada, a senha é criada depois do link.
+- assertNotVisible: "Senha"
+- tapOn: "Nome"
+- inputText: "Pessoa"
+- tapOn: "Sobrenome"
+- inputText: "Cadastro"
+# O Chrome não expõe o placeholder dos campos: eles são achados pelos rótulos.
+- tapOn: "Email"
+- inputText: ${output.email}
+- hideKeyboard
+# O título da página também é "Criar conta": o botão é o segundo.
+- tapOn:
+    text: "Criar conta"
+    index: 1
+- extendedWaitUntil:
+    visible: "Confira seu email"
+    timeout: 20000
+- runScript:
+    file: scripts/mailpit-verification-link.js
+    env:
+      EMAIL: ${output.email}
+- openLink: ${output.link}
+# Na primeira vez, o Chrome pergunta sobre notificações por cima da página.
+- extendedWaitUntil:
+    visible: ".*execution=UPDATE_PASSWORD.*|No thanks"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "No thanks"
+    commands:
+      - tapOn: "No thanks"
+# No Chrome (fora do Custom Tab) o conteúdo da página não aparece na árvore de acessibilidade:
+# a tela "Crie sua senha" é reconhecida pela URL e os campos são preenchidos pelo teclado.
+# Senha fraca e mensagens da tela já são cobertas pelo KeycloakEmailIT e pelos testes do tema.
+- extendedWaitUntil:
+    visible: ".*execution=UPDATE_PASSWORD.*"
+    timeout: 20000
+- tapOn:
+    point: "50%,47%"
+- inputText: "Cadastro1234"
+# Tab passa pelo botão de mostrar a senha antes de chegar ao campo de confirmação.
+- pressKey: Tab
+- pressKey: Tab
+- inputText: "Cadastro1234"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Olá, Pessoa"
+    timeout: 30000
+- assertVisible: "Início"
+# Sai da conta: encerra a sessão SSO no Chrome para os outros fluxos começarem do zero.
+- tapOn:
+    id: "home-settings"
+- tapOn:
+    id: "settings-sign-out"
+- extendedWaitUntil:
+    visible: "Entrar na sua conta"
+    timeout: 20000

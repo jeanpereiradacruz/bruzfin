@@ -7,19 +7,23 @@ appId: com.bruzfin.app
 name: Login com email e senha
 tags: [auth]
 ---
-- launchApp:
-    clearState: true
+- runFlow: subflows/open-app.yaml
 - extendedWaitUntil:
     visible: "Entrar na sua conta"
     timeout: 60000
 - tapOn:
     id: "welcome-sign-in"
 # Se o Chrome ainda tiver a sessão SSO do Keycloak, ele volta direto ao app (sem formulário).
+# O Chrome não expõe o placeholder dos campos: o formulário é reconhecido por "Esqueci minha senha"
+# e os campos pelos rótulos.
+- extendedWaitUntil:
+    visible: "Esqueci minha senha|Olá, Usuário"
+    timeout: 30000
 - runFlow:
     when:
-      visible: "voce@exemplo.com"
+      visible: "Esqueci minha senha"
     commands:
-      - tapOn: "voce@exemplo.com"
+      - tapOn: "Email"
       - inputText: "usuario@bruzfin.local"
       - tapOn: "Senha"
       - inputText: "Teste1234"

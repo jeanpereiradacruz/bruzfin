@@ -5,8 +5,7 @@ name: Continuar logado ao reabrir
 tags: [auth]
 ---
 - runFlow: login.yaml
-- stopApp
-- launchApp
+- runFlow: subflows/reopen-app.yaml
 - extendedWaitUntil:
     visible: "Olá, Usuário"
     timeout: 60000

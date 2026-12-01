@@ -14,8 +14,7 @@ tags: [auth]
     visible: "Entrar na sua conta"
     timeout: 20000
 # Reabrir o app não restaura a sessão.
-- stopApp
-- launchApp
+- runFlow: subflows/reopen-app.yaml
 - extendedWaitUntil:
     visible: "Entrar na sua conta"
     timeout: 60000

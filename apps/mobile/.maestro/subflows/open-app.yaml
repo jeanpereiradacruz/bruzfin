@@ -1,0 +1,6 @@
+# Abre o app do zero (sem sessão salva) conectado ao Metro.
+appId: com.bruzfin.app
+---
+- launchApp:
+    clearState: true
+- runFlow: connect-metro.yaml

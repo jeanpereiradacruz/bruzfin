@@ -93,6 +93,11 @@ core; a API é chamada pelo `ApiHouseholdGateway`. Ao entrar ou renomear, o lar 
 maestro test .maestro      # login, cancelamento, continuar logado e sair; precisa do ambiente local e do dev build
 ```
 
+- Os fluxos abrem o app pelos subfluxos de `.maestro/subflows/`, que conectam o dev build ao Metro em
+  `localhost:8281` pelo link do dev client (a porta não é a padrão, então o launcher não acha o servidor sozinho).
+- Se o Custom Tab do login ficar em branco no emulador (log do Chrome com `GrContext creation failed`),
+  suba o emulador com renderização por software: `emulator -avd <nome> -gpu swiftshader_indirect`.
+
 ## Segurança
 
 - `FLAG_SECURE` ligado (`expo-screen-capture`): sem prints, gravação de tela ou prévia na lista de apps recentes.

@@ -130,7 +130,7 @@ services:
       # Só no ambiente local: usuários de teste (usuario@ e convidado@bruzfin.local / Teste1234).
       - ./keycloak/dev/bruzfin-users-0.json:/opt/keycloak/data/import/bruzfin-users-0.json:ro
     ports:
-      # 8080 fica para a API e 8081 para o Metro; o Keycloak usa 8180 na máquina.
+      # Na máquina: Keycloak 8180, API 8280 e Metro 8281 (8080/8081 ficam livres para outras aplicações).
       - "127.0.0.1:8180:8080"
     depends_on:
       postgres:

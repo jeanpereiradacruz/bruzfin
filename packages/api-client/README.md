@@ -6,7 +6,7 @@ Cliente HTTP da API do BruzFin, **gerado pelo [orval](https://orval.dev)** a par
 import { configureApiClient, getMe } from '@bruzfin/api-client';
 
 configureApiClient({
-  baseUrl: 'http://localhost:8080', // no emulador: adb reverse tcp:8080 tcp:8080
+  baseUrl: 'http://localhost:8280', // no emulador: adb reverse tcp:8280 tcp:8280
   getAccessToken: () => session.accessToken, // o app injeta de onde vem o token
 });
 

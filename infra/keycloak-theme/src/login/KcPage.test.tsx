@@ -228,6 +228,33 @@ describe('Telas de apoio', () => {
     expect(screen.getByText(/Volte ao app BruzFin/)).toBeTruthy();
   });
 
+  it('cadastro concluído em outro navegador: "Conta pronta" e volta ao app', async () => {
+    renderPage('info.ftl', {
+      message: { type: 'success', summary: 'Sua conta está pronta.' },
+      messageHeader: 'accountUpdatedTitle',
+      skipLink: false,
+      pageRedirectUri: undefined,
+      actionUri: undefined,
+      client: { baseUrl: undefined },
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Conta pronta' })).toBeTruthy();
+    expect(screen.getByText(/Volte ao app BruzFin/)).toBeTruthy();
+  });
+
+  it('aba antiga do cadastro explica o que fazer, sem falar de cookies', async () => {
+    renderPage('error.ftl', {
+      message: {
+        type: 'error',
+        summary: 'Esta página ficou para trás. Volte para a entrada e entre com seu email e senha.',
+      },
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Algo deu errado' })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).not.toMatch(/cookie/i);
+    expect(screen.getByRole('link', { name: 'Voltar para o login' })).toBeTruthy();
+  });
+
   it('página expirada leva de volta ao login', async () => {
     renderPage('login-page-expired.ftl');
     expect(await screen.findByRole('heading', { name: 'Página expirada' })).toBeTruthy();

@@ -5,6 +5,7 @@ import static com.bruzfin.api.support.KeycloakPkce.REDIRECT_URI;
 import static com.bruzfin.api.support.KeycloakPkce.TEST_PASSWORD;
 import static com.bruzfin.api.support.KeycloakPkce.TEST_USER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bruzfin.api.support.KeycloakPkce;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
@@ -36,7 +37,8 @@ import tools.jackson.databind.JsonNode;
  * Emails de sistema e cadastro do realm {@code bruzfin}, com o Keycloak mandando para um Mailpit de verdade.
  * <ul>
  *   <li>KAN-22: o SMTP vem das variáveis do compose e os links têm a validade combinada;</li>
- *   <li>KAN-24: cadastro sem senha, confirmação do email e senha criada depois, no mesmo navegador ou em outro.</li>
+ *   <li>KAN-24: cadastro sem senha, confirmação do email e senha criada depois, no mesmo navegador ou em outro;</li>
+ *   <li>KAN-26: recuperar senha com link de uso único, mesma política de senha e fim das outras sessões.</li>
  * </ul>
  * O container usa o tema padrão do Keycloak (o .jar do tema BruzFin não é montado): aqui se testa o fluxo,
  * não a aparência.
@@ -63,6 +65,7 @@ class KeycloakEmailIT {
             .withRealmImportFiles("/keycloak/bruzfin-realm.json", "/keycloak/dev/bruzfin-users-0.json")
             .dependsOn(MAILPIT);
 
+    private static final String NEW_PASSWORD = "NovaSenha5678";
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
@@ -86,6 +89,64 @@ class KeycloakEmailIT {
         JsonNode email = latestEmailTo(TEST_USER);
         assertThat(email.get("From").get("Address").asString()).isEqualTo("nao-responda@bruzfin.test");
         assertThat(lifespanSeconds(email)).isEqualTo(Duration.ofMinutes(30).toSeconds());
+    }
+
+    @Test
+    @DisplayName("recuperar senha: o link troca a senha uma única vez, segue a política e derruba as outras sessões")
+    void resetPasswordChangesPasswordOnceAndEndsOtherSessions() {
+        String user = createUser();
+        KeycloakPkce pkce = new KeycloakPkce(KEYCLOAK.getAuthServerUrl());
+        String otherDeviceRefresh = pkce.login(user).get("refresh_token").asString();
+
+        String verifier = KeycloakPkce.newVerifier();
+        Browser browser = new Browser();
+        requestReset(browser, KeycloakPkce.challenge(verifier), user);
+        String link = verificationLink(latestEmailTo(user));
+
+        HttpResponse<String> passwordPage = followToForm(browser, link, "kc-passwd-update-form");
+        assertThat(inputNames(passwordPage.body(), "kc-passwd-update-form"))
+                .as("a tela de nova senha manda encerrar as outras sessões")
+                .contains("logout-sessions");
+
+        HttpResponse<String> weak = browser.post(formAction(passwordPage.body(), "kc-passwd-update-form"),
+                Map.of("password-new", "curta", "password-confirm", "curta", "logout-sessions", "on"));
+        assertThat(KeycloakPkce.location(weak)).as("senha fraca é recusada").isEmpty();
+        HttpResponse<String> reused = browser.post(formAction(weak.body(), "kc-passwd-update-form"),
+                Map.of("password-new", TEST_PASSWORD, "password-confirm", TEST_PASSWORD, "logout-sessions", "on"));
+        assertThat(KeycloakPkce.location(reused)).as("senha recente é recusada (passwordHistory)").isEmpty();
+
+        HttpResponse<String> done = browser.post(formAction(reused.body(), "kc-passwd-update-form"),
+                Map.of("password-new", NEW_PASSWORD, "password-confirm", NEW_PASSWORD, "logout-sessions", "on"));
+        String callback = KeycloakPkce.location(done);
+        assertThat(callback).as("depois da troca, o app recebe o código").startsWith(REDIRECT_URI);
+        assertThat(exchange(callback, verifier).get("email").asString()).isEqualTo(user);
+
+        HttpResponse<String> refresh = pkce.token(Map.of("grant_type", "refresh_token", "refresh_token", otherDeviceRefresh));
+        assertThat(refresh.statusCode()).as("refresh token do outro aparelho deixa de valer").isEqualTo(400);
+
+        assertThat(pkce.login(user, NEW_PASSWORD).get("access_token")).as("entra com a nova senha").isNotNull();
+        assertThatThrownBy(() -> pkce.login(user, TEST_PASSWORD)).as("a senha antiga não entra mais")
+                .isInstanceOf(IllegalStateException.class);
+
+        HttpResponse<String> again = new Browser().get(link);
+        assertThat(again.statusCode()).as("o link não vale uma segunda vez").isNotEqualTo(302);
+        assertThat(again.body()).doesNotContain("kc-passwd-update-form");
+    }
+
+    @Test
+    @DisplayName("recuperar senha de email sem conta: mesma resposta e nenhum email enviado")
+    void resetPasswordDoesNotRevealUnknownEmails() {
+        String known = createUser();
+        String unknown = uniqueEmail();
+
+        HttpResponse<String> knownReply = requestReset(new Browser(), KeycloakPkce.challenge(KeycloakPkce.newVerifier()), known);
+        HttpResponse<String> unknownReply = requestReset(new Browser(), KeycloakPkce.challenge(KeycloakPkce.newVerifier()), unknown);
+
+        assertThat(unknownReply.statusCode()).isEqualTo(knownReply.statusCode());
+        assertThat(URI.create(KeycloakPkce.location(unknownReply)).getPath())
+                .isEqualTo(URI.create(KeycloakPkce.location(knownReply)).getPath());
+        latestEmailTo(known); // o email da conta existente chegou: o do outro teria chegado também
+        assertThat(emailsTo(unknown)).as("nenhum email para quem não tem conta").isZero();
     }
 
     @Test
@@ -166,6 +227,46 @@ class KeycloakEmailIT {
                 "email", email, "firstName", "Pessoa", "lastName", "Teste"));
         assertThat(submitted.statusCode()).as("cadastro aceito").isEqualTo(302);
         return submitted;
+    }
+
+    /** Abre o login, toca em "Esqueci minha senha" e envia o email; devolve a resposta do envio. */
+    private static HttpResponse<String> requestReset(Browser browser, String challenge, String email) {
+        HttpResponse<String> login = browser.get(authorizeUrl(challenge, false));
+        HttpResponse<String> resetPage = browser.get(href(login.body(), "login-actions/reset-credentials"));
+        return browser.post(formAction(resetPage.body(), "kc-reset-password-form"), Map.of("username", email));
+    }
+
+    /** Segue os redirecionamentos internos do Keycloak até a página com o formulário. */
+    private static HttpResponse<String> followToForm(Browser browser, String url, String formId) {
+        HttpResponse<String> page = browser.get(url);
+        for (int hops = 0; hops < 5 && page.statusCode() == 302; hops++) {
+            page = browser.get(KeycloakPkce.location(page));
+        }
+        assertThat(page.body()).as("formulário " + formId).contains("id=\"" + formId + "\"");
+        return page;
+    }
+
+    /** Usuário novo com email confirmado e senha {@link KeycloakPkce#TEST_PASSWORD}. */
+    private static String createUser() {
+        String email = uniqueEmail();
+        String body = """
+                {"username":"%s","email":"%s","firstName":"Pessoa","lastName":"Teste","enabled":true,
+                 "emailVerified":true,"credentials":[{"type":"password","value":"%s","temporary":false}]}"""
+                .formatted(email, email, TEST_PASSWORD);
+        HttpResponse<String> created = send(HttpRequest.newBuilder(admin("/users"))
+                .header("Authorization", "Bearer " + adminToken())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build());
+        assertThat(created.statusCode()).isEqualTo(201);
+        return email;
+    }
+
+    private static long emailsTo(String address) {
+        JsonNode messages = KeycloakPkce.json(send(HttpRequest.newBuilder(mailpit("/api/v1/messages")).GET().build()).body())
+                .get("messages");
+        return messages.valueStream()
+                .filter(message -> message.get("To").valueStream().anyMatch(to -> address.equals(to.get("Address").asString())))
+                .count();
     }
 
     private static JsonNode exchange(String callback, String verifier) {

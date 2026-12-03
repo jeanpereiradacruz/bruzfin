@@ -248,6 +248,7 @@
         "clientId": "${BRUZFIN_GOOGLE_CLIENT_ID:desligado}",
         "clientSecret": "${BRUZFIN_GOOGLE_CLIENT_SECRET:desligado}",
         "defaultScope": "openid email profile",
+        "prompt": "select_account",
         "syncMode": "IMPORT",
         "guiOrder": "1"
       }

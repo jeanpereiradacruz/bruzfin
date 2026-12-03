@@ -132,6 +132,21 @@ class KeycloakGoogleIT {
         assertThat(query.get("client_id")).isEqualTo(GOOGLE_CLIENT_ID);
         assertThat(query.get("scope")).isEqualTo("openid email profile");
         assertThat(query.get("redirect_uri")).endsWith("/realms/bruzfin/broker/google/endpoint");
+        assertThat(query.get("prompt")).as("deixa escolher a conta Google").isEqualTo("select_account");
+    }
+
+    @Test
+    @DisplayName("Google a partir do cadastro: o prompt=create do app não chega ao Google, que o recusa")
+    void signUpDoesNotForwardPromptCreateToGoogle() {
+        KeycloakBrowser browser = browser();
+        HttpResponse<String> signUp = browser.get(authorizeUrl(KeycloakPkce.newVerifier(), Map.of("prompt", "create")));
+        // O tema padrão do container não desenha o botão no cadastro (o tema BruzFin desenha). O link do
+        // botão é o broker com os mesmos parâmetros da sessão que o formulário de cadastro carrega.
+        String session = formAction(signUp.body(), "kc-register-form").replaceAll("^[^?]*\\?", "");
+        String toGoogle = location(browser.get("/realms/bruzfin/broker/google/login?" + session));
+
+        assertThat(toGoogle).startsWith("https://accounts.google.com/");
+        assertThat(query(toGoogle).get("prompt")).isEqualTo("select_account");
     }
 
     @Test

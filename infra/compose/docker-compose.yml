@@ -122,6 +122,10 @@ services:
       BRUZFIN_SMTP_PASSWORD: ${BRUZFIN_SMTP_PASSWORD:-}
       BRUZFIN_SMTP_STARTTLS: ${BRUZFIN_SMTP_STARTTLS:-false}
       BRUZFIN_SMTP_SSL: ${BRUZFIN_SMTP_SSL:-false}
+      # "Continuar com Google" (KAN-27): desligado até o .env ter o cliente OAuth do Google Cloud.
+      BRUZFIN_GOOGLE_ENABLED: ${BRUZFIN_GOOGLE_ENABLED:-false}
+      BRUZFIN_GOOGLE_CLIENT_ID: ${BRUZFIN_GOOGLE_CLIENT_ID:-desligado}
+      BRUZFIN_GOOGLE_CLIENT_SECRET: ${BRUZFIN_GOOGLE_CLIENT_SECRET:-desligado}
     volumes:
       - ./keycloak/bruzfin-realm.json:/opt/keycloak/data/import/bruzfin-realm.json:ro
       # Tema BruzFin (KAN-23): `pnpm --filter @bruzfin/keycloak-theme build:jar` gera o .jar aqui.

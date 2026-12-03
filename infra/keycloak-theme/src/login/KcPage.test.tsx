@@ -6,6 +6,13 @@ import { getKcContextMock } from './mocks';
 
 afterEach(cleanup);
 
+const googleOnly = {
+  displayInfo: true,
+  providers: [
+    { alias: 'google', providerId: 'google', displayName: 'Google', loginUrl: '/broker/google' },
+  ],
+};
+
 type PageId = Parameters<typeof getKcContextMock>[0]['pageId'];
 const renderPage = (pageId: PageId, overrides: object = {}) =>
   render(<KcPage kcContext={getKcContextMock({ pageId, overrides })} />);
@@ -50,19 +57,7 @@ describe('Entrar na sua conta', () => {
   });
 
   it('com Google configurado, mostra "Continuar com Google"', async () => {
-    renderPage('login.ftl', {
-      social: {
-        displayInfo: true,
-        providers: [
-          {
-            alias: 'google',
-            providerId: 'google',
-            displayName: 'Google',
-            loginUrl: '/broker/google',
-          },
-        ],
-      },
-    });
+    renderPage('login.ftl', { social: googleOnly });
 
     const google = await screen.findByRole('link', { name: 'Continuar com Google' });
     expect(google.getAttribute('href')).toBe('/broker/google');
@@ -90,6 +85,13 @@ describe('Entrar na sua conta', () => {
 });
 
 describe('Criar conta', () => {
+  it('com Google configurado, o cadastro também mostra "Continuar com Google"', async () => {
+    renderPage('register.ftl', { social: googleOnly });
+
+    const google = await screen.findByRole('link', { name: 'Continuar com Google' });
+    expect(google.getAttribute('href')).toBe('/broker/google');
+  });
+
   it('quando o Keycloak pede a senha no cadastro: nome, email, senha e confirmação', async () => {
     renderPage('register.ftl');
 
@@ -211,6 +213,67 @@ describe('Telas de apoio', () => {
     expect(
       screen.getByRole('button', { name: 'Confirmar que a conta é minha' }).getAttribute('value'),
     ).toBe('linkAccount');
+  });
+
+  it('vínculo pelo email: mostra para onde o link foi, reenvio e a opção de usar a senha', async () => {
+    renderPage('login-idp-link-email.ftl', {
+      idpAlias: 'google',
+      brokerContext: { username: 'pessoa@exemplo.com' },
+      auth: { showTryAnotherWayLink: true },
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Confirme pelo email' })).toBeTruthy();
+    expect(
+      screen.getByText('Enviamos um link de confirmação para pessoa@exemplo.com.'),
+    ).toBeTruthy();
+    expect(screen.getByText(/unir o Google à sua conta BruzFin/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Não recebeu? Enviar de novo' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Já confirmei em outro aparelho' })).toBeTruthy();
+    const usePassword = screen.getByRole('button', { name: 'Prefiro entrar com a senha' });
+    const form = usePassword.closest('form');
+    expect(form?.id).toBe('kc-select-try-another-way-form');
+    expect(form?.querySelector<HTMLInputElement>('input[name="tryAnotherWay"]')?.value).toBe('on');
+  });
+
+  it('vínculo pelo email sem outra forma disponível: não mostra o botão da senha', async () => {
+    renderPage('login-idp-link-email.ftl', {
+      idpAlias: 'google',
+      brokerContext: { username: 'pessoa@exemplo.com' },
+      auth: { showTryAnotherWayLink: false },
+    });
+
+    await screen.findByRole('heading', { name: 'Confirme pelo email' });
+    expect(screen.queryByRole('button', { name: 'Prefiro entrar com a senha' })).toBeNull();
+  });
+
+  it('"tente outra forma": link por email ou senha da conta, em português', async () => {
+    renderPage('select-authenticator.ftl', {
+      auth: {
+        authenticationSelections: [
+          {
+            authExecId: 'exec-email',
+            displayName: 'idp-email-verification-display-name',
+            helpText: 'idp-email-verification-help-text',
+            iconCssClass: 'kcAuthenticatorDefaultClass',
+          },
+          {
+            authExecId: 'exec-senha',
+            displayName: 'idp-username-password-form-display-name',
+            helpText: 'idp-username-password-form-help-text',
+            iconCssClass: 'kcAuthenticatorPasswordClass',
+          },
+        ],
+      },
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Como você quer confirmar?' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Link por email/ }).getAttribute('value')).toBe(
+      'exec-email',
+    );
+    const password = screen.getByRole('button', { name: /Senha da conta/ });
+    expect(password.getAttribute('value')).toBe('exec-senha');
+    expect(password.getAttribute('name')).toBe('authenticationExecution');
+    expect(screen.getByText('Entre com a senha que você já usa no BruzFin.')).toBeTruthy();
   });
 
   it('aviso final sem próximo passo manda voltar ao app', async () => {

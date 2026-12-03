@@ -56,6 +56,35 @@ O Keycloak só manda dois emails: verificação de cadastro e recuperação de s
 - **Reenvio**: o "Enviar de novo" da verificação de email espera **2 min** entre envios. A recuperação de senha não tem limite próprio no Keycloak. Na nuvem, ela fica atrás de um limite de requisições no Cloudflare (fase 3).
 - O `KeycloakEmailIT` sobe Keycloak e Mailpit e confere o envio e as validades.
 
+## Continuar com Google (KAN-27)
+
+O app não fala com o Google: o botão "Continuar com Google" das telas de login e cadastro leva ao Keycloak, que faz o login no Google (provedor `google` do realm) e devolve o mesmo token de sempre para o app.
+
+- **Primeiro acesso** com um email novo: a conta é criada sozinha, com o email já confirmado (o Google confirma) e sem senha.
+- **Email que já tem conta BruzFin**: o Keycloak mostra "Essa conta já existe". A pessoa escolhe unir as contas e prova que é dona dela, pelo link enviado ao email (vale 30 min) ou entrando com a senha ("Prefiro entrar com a senha"). Só então o Google fica vinculado.
+- Escopos só `openid email profile`, que não exigem verificação do app pelo Google. O token do Google não é guardado.
+- Sem as variáveis no `.env`, o provedor fica desligado e o botão não aparece.
+
+**Criar o cliente OAuth (uma vez, grátis):**
+
+1. Em https://console.cloud.google.com, crie um projeto (ex.: `BruzFin`).
+2. Em _Google Auth Platform → Branding_, preencha o nome do app (`BruzFin`) e o email de suporte. Em _Audience_, escolha **External**. Enquanto o app estiver em **Testing**, só entram as contas listadas em _Test users_ (até 100). Para liberar qualquer conta Google, use **Publish app**: com esses escopos básicos, não há revisão do Google.
+3. Em _Clients → Create client_, escolha **Web application** e adicione em _Authorized redirect URIs_:
+   `http://localhost:8180/realms/bruzfin/broker/google/endpoint`
+   (na nuvem, o mesmo caminho no domínio HTTPS do Keycloak, na fase 3).
+4. Copie o _Client ID_ e o _Client secret_ para o `.env`:
+
+   ```
+   BRUZFIN_GOOGLE_ENABLED=true
+   BRUZFIN_GOOGLE_CLIENT_ID=<client id>
+   BRUZFIN_GOOGLE_CLIENT_SECRET=<client secret>
+   ```
+5. Rode `docker compose -f infra/compose/docker-compose.yml up -d keycloak`. Como o realm já existe, o import não cria o provedor. Crie-o em _Identity providers → Google_, no console, com o client id e o secret, **Trust email** ligado e _First login flow_ `first broker login`. Outra opção é recriar o banco do Keycloak (veja acima).
+
+No emulador, o Chrome alcança o Keycloak em `localhost:8180` pelo `adb reverse`, então o redirect do Google funciona como no computador.
+
+O `KeycloakGoogleIT` confere a configuração do provedor. Como não dá para testar contra o Google de verdade, ele usa um segundo realm no papel do Google, com as mesmas opções, para testar a conta nova e os dois jeitos de unir com uma conta existente.
+
 ## Parar
 
 ```bash

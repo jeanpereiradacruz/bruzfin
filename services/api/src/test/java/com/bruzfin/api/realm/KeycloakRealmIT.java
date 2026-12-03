@@ -96,6 +96,16 @@ class KeycloakRealmIT {
         assertThat(KeycloakPkce.location(response)).doesNotContain("access_token=");
     }
 
+    @Test
+    @DisplayName("sem as credenciais do Google no ambiente, o login não mostra o Google (KAN-27)")
+    void googleIsOffWithoutCredentials() {
+        HttpResponse<String> login = keycloak.authorize(Map.of(
+                "code_challenge", KeycloakPkce.challenge(KeycloakPkce.newVerifier()), "code_challenge_method", "S256"));
+
+        assertThat(KeycloakPkce.loginFormAction(login.body())).isNotNull();
+        assertThat(login.body()).doesNotContain("/broker/google/");
+    }
+
     private static List<String> audiences(JsonNode claims) {
         JsonNode aud = claims.get("aud");
         return aud.isArray() ? aud.valueStream().map(JsonNode::asString).toList() : List.of(aud.asString());

@@ -65,7 +65,7 @@ class KeycloakEmailIT {
             .withRealmImportFiles("/keycloak/bruzfin-realm.json", "/keycloak/dev/bruzfin-users-0.json")
             .dependsOn(MAILPIT);
 
-    private static final String NEW_PASSWORD = "NovaSenha5678";
+    private static final String NEW_PASSWORD = "Nova1234";
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();

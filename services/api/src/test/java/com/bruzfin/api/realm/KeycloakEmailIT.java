@@ -1,5 +1,9 @@
 package com.bruzfin.api.realm;
 
+import static com.bruzfin.api.support.KeycloakBrowser.form;
+import static com.bruzfin.api.support.KeycloakBrowser.formAction;
+import static com.bruzfin.api.support.KeycloakBrowser.href;
+import static com.bruzfin.api.support.KeycloakBrowser.inputNames;
 import static com.bruzfin.api.support.KeycloakPkce.CLIENT_ID;
 import static com.bruzfin.api.support.KeycloakPkce.REDIRECT_URI;
 import static com.bruzfin.api.support.KeycloakPkce.TEST_PASSWORD;
@@ -7,22 +11,20 @@ import static com.bruzfin.api.support.KeycloakPkce.TEST_USER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.bruzfin.api.support.KeycloakBrowser;
 import com.bruzfin.api.support.KeycloakPkce;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import java.net.URI;
 import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -80,7 +82,7 @@ class KeycloakEmailIT {
     @Test
     @DisplayName("recuperar senha envia o email pelo SMTP configurado, com link válido por 30 minutos")
     void resetPasswordEmailExpiresIn30Minutes() {
-        Browser browser = new Browser();
+        KeycloakBrowser browser = browser();
         HttpResponse<String> login = browser.get(authorizeUrl(KeycloakPkce.challenge(KeycloakPkce.newVerifier()), false));
         HttpResponse<String> resetPage = browser.get(href(login.body(), "login-actions/reset-credentials"));
 
@@ -99,7 +101,7 @@ class KeycloakEmailIT {
         String otherDeviceRefresh = pkce.login(user).get("refresh_token").asString();
 
         String verifier = KeycloakPkce.newVerifier();
-        Browser browser = new Browser();
+        KeycloakBrowser browser = browser();
         requestReset(browser, KeycloakPkce.challenge(verifier), user);
         String link = verificationLink(latestEmailTo(user));
 
@@ -128,7 +130,7 @@ class KeycloakEmailIT {
         assertThatThrownBy(() -> pkce.login(user, TEST_PASSWORD)).as("a senha antiga não entra mais")
                 .isInstanceOf(IllegalStateException.class);
 
-        HttpResponse<String> again = new Browser().get(link);
+        HttpResponse<String> again = browser().get(link);
         assertThat(again.statusCode()).as("o link não vale uma segunda vez").isNotEqualTo(302);
         assertThat(again.body()).doesNotContain("kc-passwd-update-form");
     }
@@ -139,8 +141,8 @@ class KeycloakEmailIT {
         String known = createUser();
         String unknown = uniqueEmail();
 
-        HttpResponse<String> knownReply = requestReset(new Browser(), KeycloakPkce.challenge(KeycloakPkce.newVerifier()), known);
-        HttpResponse<String> unknownReply = requestReset(new Browser(), KeycloakPkce.challenge(KeycloakPkce.newVerifier()), unknown);
+        HttpResponse<String> knownReply = requestReset(browser(), KeycloakPkce.challenge(KeycloakPkce.newVerifier()), known);
+        HttpResponse<String> unknownReply = requestReset(browser(), KeycloakPkce.challenge(KeycloakPkce.newVerifier()), unknown);
 
         assertThat(unknownReply.statusCode()).isEqualTo(knownReply.statusCode());
         assertThat(URI.create(KeycloakPkce.location(unknownReply)).getPath())
@@ -154,7 +156,7 @@ class KeycloakEmailIT {
     void signUpConfirmsEmailThenCreatesPassword() {
         String newUser = uniqueEmail();
         String verifier = KeycloakPkce.newVerifier();
-        Browser browser = new Browser();
+        KeycloakBrowser browser = browser();
 
         HttpResponse<String> verifyStep = register(browser, verifier, newUser);
         assertThat(KeycloakPkce.location(verifyStep))
@@ -189,11 +191,11 @@ class KeycloakEmailIT {
     @DisplayName("cadastro com o link aberto em outro navegador: cria a senha lá e entra normalmente pelo app")
     void signUpConfirmedInAnotherBrowser() {
         String newUser = uniqueEmail();
-        Browser app = new Browser();
+        KeycloakBrowser app = browser();
         HttpResponse<String> verifyStep = register(app, KeycloakPkce.newVerifier(), newUser);
         app.get(KeycloakPkce.location(verifyStep));
 
-        Browser other = new Browser();
+        KeycloakBrowser other = browser();
         HttpResponse<String> confirmPage = other.get(verificationLink(latestEmailTo(newUser)));
         HttpResponse<String> confirmed = other.get(href(confirmPage.body(), "login-actions/action-token"));
         assertThat(KeycloakPkce.location(confirmed)).contains("execution=UPDATE_PASSWORD");
@@ -217,7 +219,7 @@ class KeycloakEmailIT {
     }
 
     /** Abre o cadastro ({@code prompt=create}) e envia nome e email; devolve a resposta do envio. */
-    private static HttpResponse<String> register(Browser browser, String verifier, String email) {
+    private static HttpResponse<String> register(KeycloakBrowser browser, String verifier, String email) {
         HttpResponse<String> page = browser.get(authorizeUrl(KeycloakPkce.challenge(verifier), true));
         String form = formAction(page.body(), "kc-register-form");
         assertThat(inputNames(page.body(), "kc-register-form"))
@@ -230,18 +232,15 @@ class KeycloakEmailIT {
     }
 
     /** Abre o login, toca em "Esqueci minha senha" e envia o email; devolve a resposta do envio. */
-    private static HttpResponse<String> requestReset(Browser browser, String challenge, String email) {
+    private static HttpResponse<String> requestReset(KeycloakBrowser browser, String challenge, String email) {
         HttpResponse<String> login = browser.get(authorizeUrl(challenge, false));
         HttpResponse<String> resetPage = browser.get(href(login.body(), "login-actions/reset-credentials"));
         return browser.post(formAction(resetPage.body(), "kc-reset-password-form"), Map.of("username", email));
     }
 
     /** Segue os redirecionamentos internos do Keycloak até a página com o formulário. */
-    private static HttpResponse<String> followToForm(Browser browser, String url, String formId) {
-        HttpResponse<String> page = browser.get(url);
-        for (int hops = 0; hops < 5 && page.statusCode() == 302; hops++) {
-            page = browser.get(KeycloakPkce.location(page));
-        }
+    private static HttpResponse<String> followToForm(KeycloakBrowser browser, String url, String formId) {
+        HttpResponse<String> page = browser.follow(browser.get(url));
         assertThat(page.body()).as("formulário " + formId).contains("id=\"" + formId + "\"");
         return page;
     }
@@ -287,6 +286,10 @@ class KeycloakEmailIT {
             params.put("prompt", "create");
         }
         return KEYCLOAK.getAuthServerUrl() + "/realms/bruzfin/protocol/openid-connect/auth?" + form(params);
+    }
+
+    private static KeycloakBrowser browser() {
+        return new KeycloakBrowser(KEYCLOAK.getAuthServerUrl());
     }
 
     private static String uniqueEmail() {
@@ -348,31 +351,6 @@ class KeycloakEmailIT {
         return URI.create("http://" + MAILPIT.getHost() + ":" + MAILPIT.getMappedPort(8025) + path);
     }
 
-    private static String href(String html, String contains) {
-        Matcher matcher = Pattern.compile("href=\"([^\"]*" + Pattern.quote(contains) + "[^\"]*)\"").matcher(html);
-        assertThat(matcher.find()).as("link " + contains + " na página").isTrue();
-        return matcher.group(1).replace("&amp;", "&");
-    }
-
-    private static String formAction(String html, String formId) {
-        Matcher matcher = Pattern.compile("<form[^>]*id=\"" + formId + "\"[^>]*action=\"([^\"]+)\"").matcher(html);
-        assertThat(matcher.find()).as("formulário " + formId).isTrue();
-        return matcher.group(1).replace("&amp;", "&");
-    }
-
-    private static List<String> inputNames(String html, String formId) {
-        String form = html.substring(html.indexOf("id=\"" + formId + "\""));
-        form = form.substring(0, form.indexOf("</form>"));
-        return Pattern.compile("<input[^>]*name=\"([^\"]+)\"").matcher(form).results().map(m -> m.group(1)).toList();
-    }
-
-    private static String form(Map<String, String> params) {
-        return params.entrySet().stream()
-                .map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "="
-                        + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
-                .collect(Collectors.joining("&"));
-    }
-
     private static HttpResponse<String> send(HttpRequest request) {
         try {
             return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
@@ -381,48 +359,6 @@ class KeycloakEmailIT {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
-        }
-    }
-
-    /**
-     * Um navegador: guarda os cookies entre as páginas. Os cookies do Keycloak 26 são {@code Secure} e o
-     * java.net não os reenvia por HTTP, então são repassados à mão (como o navegador faz em localhost).
-     */
-    private static final class Browser {
-
-        private final Map<String, String> cookies = new LinkedHashMap<>();
-
-        HttpResponse<String> get(String url) {
-            return remember(send(request(url).GET().build()));
-        }
-
-        HttpResponse<String> post(String url, Map<String, String> fields) {
-            return remember(send(request(url)
-                    .header("Content-Type", "application/x-www-form-urlencoded")
-                    .POST(HttpRequest.BodyPublishers.ofString(form(fields)))
-                    .build()));
-        }
-
-        private HttpRequest.Builder request(String url) {
-            HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(KEYCLOAK.getAuthServerUrl()).resolve(url));
-            if (!cookies.isEmpty()) {
-                builder.header("Cookie", cookies.entrySet().stream()
-                        .map(e -> e.getKey() + "=" + e.getValue())
-                        .collect(Collectors.joining("; ")));
-            }
-            return builder;
-        }
-
-        private HttpResponse<String> remember(HttpResponse<String> response) {
-            response.headers().allValues("Set-Cookie").forEach(header -> {
-                String[] pair = header.split(";", 2)[0].split("=", 2);
-                if (pair.length == 2 && !pair[1].isEmpty()) {
-                    cookies.put(pair[0], pair[1]);
-                } else {
-                    cookies.remove(pair[0]);
-                }
-            });
-            return response;
         }
     }
 }

@@ -90,13 +90,17 @@ core; a API é chamada pelo `ApiHouseholdGateway`. Ao entrar ou renomear, o lar 
 ## E2E (Maestro)
 
 ```bash
-maestro test .maestro      # cadastro, login, cancelamento, continuar logado e sair; precisa do ambiente local e do dev build
+maestro test .maestro      # cadastro, login, recuperar senha, cancelamento, continuar logado e sair; precisa do ambiente local e do dev build
 ```
 
 - Os fluxos abrem o app pelos subfluxos de `.maestro/subflows/`, que conectam o dev build ao Metro em
   `localhost:8281` pelo link do dev client (a porta não é a padrão, então o launcher não acha o servidor sozinho).
 - O cadastro (`signup.yaml`) lê o link de confirmação no Mailpit (`http://localhost:8025`): o Keycloak
   local precisa estar mandando email para o Mailpit (padrão do `.env.example`), não para o Brevo.
+- Recuperar senha (`reset-password.yaml`) também lê o link no Mailpit e cria antes um usuário novo pelo
+  admin do Keycloak local (`KEYCLOAK_ADMIN_USER`/`KEYCLOAK_ADMIN_PASSWORD`, padrão `admin`/`admin-local`;
+  outros valores: `maestro test -e KEYCLOAK_ADMIN_PASSWORD=... .maestro`), para não trocar a senha do
+  usuário de teste.
 - Se o Custom Tab do login ficar em branco no emulador (log do Chrome com `GrContext creation failed`),
   suba o emulador com renderização por software: `emulator -avd <nome> -gpu swiftshader_indirect`.
 

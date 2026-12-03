@@ -1,5 +1,5 @@
-// Busca no Mailpit (http://localhost:8025, na máquina que roda o Maestro) o link de confirmação
-// enviado para EMAIL e devolve em output.link.
+// Busca no Mailpit (http://localhost:8025, na máquina que roda o Maestro) o último email enviado para
+// EMAIL e devolve em output.link o link com action token (confirmação de cadastro ou recuperação de senha).
 const search = json(
   http.get(`http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:${EMAIL}`)}`).body,
 );
@@ -11,6 +11,6 @@ const message = json(
 );
 const link = message.Text.match(/https?:\/\/\S+\/login-actions\/action-token\?\S+/);
 if (!link) {
-  throw new Error('Email sem link de confirmação');
+  throw new Error('Email sem link do Keycloak');
 }
 output.link = link[0];

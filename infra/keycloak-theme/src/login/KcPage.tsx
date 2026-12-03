@@ -13,6 +13,8 @@ const LoginVerifyEmail = lazy(() => import('./pages/LoginVerifyEmail'));
 const LoginUpdatePassword = lazy(() => import('./pages/LoginUpdatePassword'));
 const LoginPageExpired = lazy(() => import('./pages/LoginPageExpired'));
 const LoginIdpLinkConfirm = lazy(() => import('./pages/LoginIdpLinkConfirm'));
+const LoginIdpLinkEmail = lazy(() => import('./pages/LoginIdpLinkEmail'));
+const SelectAuthenticator = lazy(() => import('./pages/SelectAuthenticator'));
 const ErrorPage = lazy(() => import('./pages/Error'));
 const Info = lazy(() => import('./pages/Info'));
 
@@ -42,6 +44,10 @@ export default function KcPage({ kcContext }: { readonly kcContext: KcContext })
             return <LoginPageExpired kcContext={kcContext} {...common} />;
           case 'login-idp-link-confirm.ftl':
             return <LoginIdpLinkConfirm kcContext={kcContext} {...common} />;
+          case 'login-idp-link-email.ftl':
+            return <LoginIdpLinkEmail kcContext={kcContext} {...common} />;
+          case 'select-authenticator.ftl':
+            return <SelectAuthenticator kcContext={kcContext} {...common} />;
           case 'error.ftl':
             return <ErrorPage kcContext={kcContext} {...common} />;
           case 'info.ftl':

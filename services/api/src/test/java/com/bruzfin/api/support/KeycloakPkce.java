@@ -51,6 +51,11 @@ public final class KeycloakPkce {
 
     /** Login completo de um usuário do realm de desenvolvimento (senha {@link #TEST_PASSWORD}). */
     public JsonNode login(String username) {
+        return login(username, TEST_PASSWORD);
+    }
+
+    /** Login completo com a senha informada. */
+    public JsonNode login(String username, String password) {
         String verifier = randomUrlSafe(48);
         HttpResponse<String> page = authorize(Map.of("code_challenge", challenge(verifier), "code_challenge_method", "S256"));
         String action = loginFormAction(page.body());
@@ -60,7 +65,7 @@ public final class KeycloakPkce {
         HttpResponse<String> login = send(HttpRequest.newBuilder(URI.create(action))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .header("Cookie", cookies(page))
-                .POST(HttpRequest.BodyPublishers.ofString(form(Map.of("username", username, "password", TEST_PASSWORD))))
+                .POST(HttpRequest.BodyPublishers.ofString(form(Map.of("username", username, "password", password))))
                 .build());
         String redirect = location(login);
         if (!redirect.startsWith(REDIRECT_URI)) {

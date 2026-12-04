@@ -1,6 +1,7 @@
 # Produção: testa o proxy nginx sozinho (KAN-35), compila a API e o Keycloak (tema + realm), sobe o
 # docker-compose.prod.yml e roda o smoke test pelo proxy (KAN-34); testa o backup e a restauração do
-# PostgreSQL (KAN-37). O push para o GHCR e o deploy ficam no KAN-36.
+# PostgreSQL (KAN-37). Na main, publica as imagens testadas no GHCR (KAN-36); a máquina de produção as
+# busca sozinha (infra/deploy).
 name: Imagens
 
 on:
@@ -44,7 +45,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.images == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,6 +75,18 @@ jobs:
         run: docker build -f infra/images/keycloak/Dockerfile -t local/bruzfin-keycloak:teste infra
       - name: Sobe o compose de produção e roda o smoke test
         run: infra/compose/prod-test/run.sh
+      - name: Deploy automático (versão nova, versão quebrada com rollback, versão não publicada)
+        run: infra/deploy/test/run.sh
+      # Os mesmos .jar testados aqui viram as imagens publicadas (job publish).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: jars
+          path: |
+            services/api/target/bruzfin-api-*.jar
+            infra/keycloak-theme/providers/bruzfin-theme.jar
+          if-no-files-found: error
+          retention-days: 7
 
   backup:
     name: Backup e restauração do PostgreSQL
@@ -88,16 +101,72 @@ jobs:
       - name: Instala o age
         run: sudo apt-get update -qq && sudo apt-get install -y -qq age
       - name: Shellcheck dos scripts
-        run: shellcheck -x infra/oracle/backup/*.sh infra/oracle/backup/test/run.sh
+        run: shellcheck -x infra/oracle/backup/*.sh infra/oracle/backup/test/run.sh infra/deploy/*.sh infra/deploy/test/run.sh
       - name: Backup, retenção e restauração num PostgreSQL limpo (destino S3)
         run: infra/oracle/backup/test/run.sh s3
       - name: Backup, retenção e restauração num PostgreSQL limpo (destino em pasta local)
         run: infra/oracle/backup/test/run.sh local
 
+  publish:
+    name: Publica as imagens no GHCR
+    needs: [smoke, backup]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jars
+          path: .
+      - name: Tag (12 primeiros caracteres do commit, a mesma que infra/deploy espera)
+        id: tag
+        run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # amd64 para o computador do usuário; arm64 para uma VM ARM no futuro.
+      - name: Imagem da API
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: services/api
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: |
+            ${{ env.REGISTRY }}/bruzfin-api:${{ steps.tag.outputs.tag }}
+            ${{ env.REGISTRY }}/bruzfin-api:main
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+      - name: Imagem do Keycloak
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: infra
+          file: infra/images/keycloak/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: |
+            ${{ env.REGISTRY }}/bruzfin-keycloak:${{ steps.tag.outputs.tag }}
+            ${{ env.REGISTRY }}/bruzfin-keycloak:main
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
   # Check único e sempre presente, para usar como obrigatório na proteção da main.
   result:
     name: images-ok
-    needs: [changes, smoke, backup]
+    needs: [changes, smoke, backup, publish]
     if: always()
     runs-on: ubuntu-latest
     steps:

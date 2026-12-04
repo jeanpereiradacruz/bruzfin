@@ -1,0 +1,15 @@
+# Deploy automático por pull (KAN-36). Instalação: infra/README.md, seção "Deploy automático".
+# Roda com o usuário dono de /opt/bruzfin (grupo docker), sem root. Troque "bruzfin-deploy" abaixo pelo
+# usuário da máquina na instalação (o README mostra o comando).
+[Unit]
+Description=BruzFin: atualiza a produção com a última versão publicada da main
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=bruzfin-deploy
+ExecStart=/opt/bruzfin/infra/deploy/deploy.sh
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=20min

@@ -123,10 +123,10 @@ Enquanto não há VM na nuvem, a produção roda no computador do usuário, ao l
    sudo chown -R "$USER" /opt/bruzfin
    ```
 
-3. **Imagens:** enquanto o deploy automático (KAN-36) não publica no GHCR, compile na própria máquina, com a tag do commit:
+3. **Imagens:** vêm do GHCR, publicadas pelo workflow **Imagens** a cada merge na `main` (ver "Deploy automático"). Para testar uma versão local antes do merge, compile com a tag `local`:
 
    ```bash
-   cd /opt/bruzfin && tag=$(git rev-parse --short HEAD)
+   cd /opt/bruzfin && tag=$(git rev-parse --short=12 HEAD)
    pnpm install --frozen-lockfile && pnpm --filter @bruzfin/keycloak-theme build:jar
    (cd services/api && ./mvnw -DskipTests package)
    docker build -t local/bruzfin-api:$tag services/api
@@ -134,7 +134,7 @@ Enquanto não há VM na nuvem, a produção roda no computador do usuário, ao l
    ```
 
 4. **`.env`:** copie `infra/compose/.env.prod.example` para `infra/compose/.env`, com `chmod 600`, e preencha:
-   - `BRUZFIN_IMAGE_REGISTRY=local` e `BRUZFIN_IMAGE_TAG=<tag>`;
+   - `BRUZFIN_IMAGE_REGISTRY=ghcr.io/jeanpereiradacruz` e `BRUZFIN_IMAGE_TAG=<12 primeiros caracteres do commit>`, ou `local` para imagens compiladas na máquina;
    - `BRUZFIN_PUBLIC_URL` com o endereço do Funnel;
    - senhas novas, geradas com `openssl rand`;
    - Brevo e Google: os mesmos do desenvolvimento. No Google Cloud, acrescente o redirect `<BRUZFIN_PUBLIC_URL>/realms/bruzfin/broker/google/endpoint`.
@@ -142,6 +142,37 @@ Enquanto não há VM na nuvem, a produção roda no computador do usuário, ao l
 6. **Ao ligar o computador**, tudo volta sozinho: o Docker está habilitado no boot (`systemctl is-enabled docker`), os containers têm `restart: unless-stopped` e o Funnel fica ligado.
 7. **Parar** sem perder dados: `docker compose -f docker-compose.prod.yml stop`. **Nunca use `down -v`**, porque ele apaga os volumes.
 8. **Backup:** destino `local` num outro disco ou pendrive (ver "Backup"). Se o computador estragar, o mesmo backup restaura tudo numa VM ou em outro computador.
+
+### Deploy automático (KAN-36)
+
+Funciona por **pull**: nenhuma chave de acesso à máquina fica no GitHub.
+
+1. A cada merge na `main`, o workflow **Imagens** testa e publica as imagens no GHCR: `ghcr.io/jeanpereiradacruz/bruzfin-api` e `bruzfin-keycloak`, para `amd64` e `arm64`, com a tag dos 12 primeiros caracteres do commit, além de `main`, SBOM e proveniência.
+2. Na máquina de produção, o timer `bruzfin-deploy` roda `deploy/deploy.sh` a cada 5 minutos, com o usuário da máquina, sem root:
+   - vê se a `main` mudou (`git fetch` em `/opt/bruzfin`);
+   - se as imagens desse commit ainda não estão no GHCR, espera o próximo ciclo;
+   - faz o checkout do commit e roda `deploy/release.sh`, que sobe as imagens e confere os healthchecks e, pelo proxy, `/healthz`, `/api/v1/me` (401) e o emissor;
+   - **se não ficar saudável, volta sozinho** para o commit e as imagens anteriores. A versão fica marcada como falha e não é tentada de novo, e o serviço fica `failed` até chegar uma versão nova na `main`.
+3. O `.env` guarda sempre a última versão boa (`BRUZFIN_IMAGE_TAG`).
+
+**Migrations:** o rollback volta só as imagens, não o banco. Por isso, toda migration do Flyway precisa funcionar também com a versão anterior da API (expandir agora, contrair num deploy seguinte).
+
+O teste `deploy/test/run.sh` roda no workflow **Imagens**, depois do smoke test. Ele cobre versão nova, versão quebrada com rollback, versão que já falhou e versão ainda não publicada.
+
+**Instalação** (uma vez, na máquina de produção):
+
+1. Os pacotes do GHCR nascem privados. Depois do primeiro merge com o workflow de publicação, em https://github.com/jeanpereiradacruz?tab=packages, abra `bruzfin-api` e `bruzfin-keycloak` → **Package settings** → **Change visibility** → **Public**. As imagens não têm segredos: senhas e chaves vêm do `.env`.
+2. No `.env` de produção, use `BRUZFIN_IMAGE_REGISTRY=ghcr.io/jeanpereiradacruz`.
+3. Instale o timer, rodando com o seu usuário (do grupo `docker`):
+
+   ```bash
+   sed "s/^User=.*/User=$USER/" /opt/bruzfin/infra/deploy/bruzfin-deploy.service \
+     | sudo tee /etc/systemd/system/bruzfin-deploy.service > /dev/null
+   sudo cp /opt/bruzfin/infra/deploy/bruzfin-deploy.timer /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now bruzfin-deploy.timer
+   ```
+
+4. Acompanhe com `systemctl status bruzfin-deploy` e `journalctl -u bruzfin-deploy -n 30`.
 
 ### Proxy e Tailscale Funnel (KAN-35)
 

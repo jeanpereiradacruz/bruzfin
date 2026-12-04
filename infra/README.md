@@ -53,7 +53,7 @@ O Keycloak só manda dois emails: verificação de cadastro e recuperação de s
 - **Brevo** (plano grátis, 300 emails/dia): no `.env`, comente o bloco do Mailpit e preencha o bloco do Brevo, que já está no `.env.example`. Use o host `smtp-relay.brevo.com`, a porta `587` com STARTTLS, o login SMTP e a chave SMTP. Depois rode `docker compose ... up -d keycloak`. Como o realm já existe, o import não reaplica o SMTP: troque também em _Realm settings → Email_ no console, ou recrie o banco do Keycloak (veja acima). A chave fica só no `.env`.
 - O remetente (`BRUZFIN_SMTP_FROM`) precisa estar verificado em _Brevo → Senders_. Sem domínio próprio, o remetente é um email pessoal verificado, e a entrega pode cair no spam. Com domínio, configure SPF, DKIM e DMARC no DNS seguindo o Brevo.
 - **Validade dos links** (realm): recuperação de senha **30 min**, verificação de email **12 h**. Os dois só podem ser usados uma vez.
-- **Reenvio**: o "Enviar de novo" da verificação de email espera **2 min** entre envios. A recuperação de senha não tem limite próprio no Keycloak. Na nuvem, ela fica atrás de um limite de requisições no Cloudflare (fase 3).
+- **Reenvio**: o "Enviar de novo" da verificação de email espera **2 min** entre envios. A recuperação de senha não tem limite próprio no Keycloak. Na nuvem, ela fica atrás do limite de requisições do nginx (KAN-35).
 - O `KeycloakEmailIT` sobe Keycloak e Mailpit e confere o envio e as validades.
 
 ## Continuar com Google (KAN-27)
@@ -84,6 +84,31 @@ O app não fala com o Google: o botão "Continuar com Google" das telas de login
 No emulador, o Chrome alcança o Keycloak em `localhost:8180` pelo `adb reverse`, então o redirect do Google funciona como no computador.
 
 O `KeycloakGoogleIT` confere a configuração do provedor. Como não dá para testar contra o Google de verdade, ele usa um segundo realm no papel do Google, com as mesmas opções, para testar a conta nova e os dois jeitos de unir com uma conta existente.
+
+## Produção (KAN-34)
+
+A VM roda o `compose/docker-compose.prod.yml`. Ele usa as mesmas peças do ambiente local, com estas diferenças:
+
+- **Imagens próprias** no GHCR, com a tag do commit:
+  - `bruzfin-api` (`services/api/Dockerfile`): o `.jar` é compilado fora do Docker, e a imagem roda num JRE 25 com usuário sem root e o perfil `prod`.
+  - `bruzfin-keycloak` (`images/keycloak/Dockerfile`): tema BruzFin e realm embutidos, com `kc.sh build` para subir com `start --optimized`. Os usuários de teste ficam de fora.
+- **Só o proxy nginx publica porta**, e só em `127.0.0.1`. Ele passa `/api/` para a API e `/realms/` e `/resources/` para o Keycloak; o resto, incluindo o console de admin, recebe 404. O Tailscale Funnel entrega o tráfego público a ele (KAN-35).
+- **Endereços:** o Keycloak usa `BRUZFIN_PUBLIC_URL` como emissor e nos links dos emails. A API exige esse emissor, mas busca as chaves do token direto no Keycloak, pela rede interna (`BRUZFIN_AUTH_JWK_SET_URI`).
+- Sem Mailpit: o email sai pelo Brevo.
+- Cada serviço tem limite de memória: cerca de 6 GB no total nos 24 GB da VM, e uns 1,5 GB em uso real. Os logs giram em 5 × 10 MB.
+- Segredos só no `.env` da VM: copie de `compose/.env.prod.example`.
+
+Para testar na máquina, com valores descartáveis de `compose/prod-test/test.env`:
+
+```bash
+pnpm --filter @bruzfin/keycloak-theme build:jar
+(cd services/api && ./mvnw -DskipTests package)
+docker build -t local/bruzfin-api:teste services/api
+docker build -f infra/images/keycloak/Dockerfile -t local/bruzfin-keycloak:teste infra
+infra/compose/prod-test/run.sh   # sobe, roda o smoke test e desmonta
+```
+
+O smoke test (`prod-test/smoke.py`) confere as rotas do proxy e que o realm não tem usuários de teste. Depois faz o login PKCE do app e chama `/api/v1/me` com o token. O workflow **Imagens** roda o mesmo teste em todo PR que mexe na API ou na infra.
 
 ## Parar
 

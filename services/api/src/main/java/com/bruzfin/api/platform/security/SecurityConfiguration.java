@@ -70,12 +70,15 @@ public class SecurityConfiguration {
 
     /**
      * Valida assinatura pelas chaves públicas (JWKS) do emissor, com cache, além de validade, emissor e audience.
-     * A descoberta do emissor é preguiçosa: a API sobe mesmo com o Keycloak fora do ar.
+     * A descoberta do emissor é preguiçosa: a API sobe mesmo com o Keycloak fora do ar. Com {@code jwk-set-uri},
+     * as chaves vêm desse endereço (rede interna) e o emissor continua sendo exigido no token.
      */
     @Bean
     JwtDecoder jwtDecoder(BruzfinSecurityProperties properties) {
         return new SupplierJwtDecoder(() -> {
-            NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(properties.issuerUri()).build();
+            NimbusJwtDecoder decoder = properties.jwkSetUri().isBlank()
+                    ? NimbusJwtDecoder.withIssuerLocation(properties.issuerUri()).build()
+                    : NimbusJwtDecoder.withJwkSetUri(properties.jwkSetUri()).build();
             decoder.setJwtValidator(BruzfinJwtValidators.create(properties.issuerUri(), properties.audience()));
             return decoder;
         });

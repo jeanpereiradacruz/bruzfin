@@ -1,0 +1,84 @@
+# Imagens de produção (KAN-34): compila a API e o Keycloak (tema + realm), sobe o docker-compose.prod.yml
+# e roda o smoke test pelo proxy. O push para o GHCR e o deploy ficam no KAN-36.
+name: Imagens
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detectar mudanças
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      images: ${{ steps.filter.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            images:
+              - 'services/api/**'
+              - 'infra/**'
+              - 'packages/design-tokens/**'
+              - '.github/workflows/images.yml'
+
+  smoke:
+    name: Build e smoke test da produção
+    needs: changes
+    if: needs.changes.outputs.images == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: services/api/pom.xml
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tema do Keycloak (.jar)
+        run: pnpm --filter @bruzfin/keycloak-theme build:jar
+      - name: .jar da API (os testes rodam no workflow API)
+        working-directory: services/api
+        run: ./mvnw -B -ntp -DskipTests package
+      - name: Imagem da API
+        run: docker build -t local/bruzfin-api:teste services/api
+      - name: Imagem do Keycloak
+        run: docker build -f infra/images/keycloak/Dockerfile -t local/bruzfin-keycloak:teste infra
+      - name: Sobe o compose de produção e roda o smoke test
+        run: infra/compose/prod-test/run.sh
+
+  # Check único e sempre presente, para usar como obrigatório na proteção da main.
+  result:
+    name: images-ok
+    needs: [changes, smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir resultado
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

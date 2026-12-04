@@ -21,7 +21,7 @@ Restrição principal: **tudo grátis**, uso por poucos usuários (um lar). Segu
 
 **Dados/infra**: PostgreSQL 18 · Valkey 8 (não Redis — licença) · Kafka 4 KRaft (1 broker) · Keycloak 26 + tema **Keycloakify** · Brevo (SMTP) · Mailpit (local) · Docker Compose.
 
-**Nuvem**: Oracle Cloud Always Free (VM ARM 4 OCPU / 24 GB, São Paulo ou Vinhedo, conta PAYG com alerta de US$ 1) · Cloudflare Tunnel (sem portas abertas) · Tailscale (admin/deploy) · GHCR · backup `pg_dump` criptografado → Object Storage. Web futuro: **Vercel Hobby**. Plano B do banco: Neon.
+**Nuvem**: Oracle Cloud Always Free (VM ARM 4 OCPU / 24 GB, São Paulo ou Vinhedo, conta PAYG com alerta de US$ 1) · **Tailscale Funnel + nginx** (HTTPS em `https://<maquina>.<tailnet>.ts.net`, sem domínio próprio e sem portas abertas; decisão do usuário na fase 3) · Tailscale (admin/deploy) · GHCR · backup `pg_dump` criptografado → Object Storage. Web futuro: **Vercel Hobby**. Plano B do banco: Neon.
 Descartados: Fly.io (sem free tier), Koyeb (pouca RAM/dorme), Supabase (pausa), Upstash Kafka (encerrado), QStash/CloudAMQP (não é Kafka), AWS (free tier temporário).
 
 ## Arquitetura

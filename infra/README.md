@@ -170,8 +170,8 @@ age-keygen -o bruzfin-backup.key   # mostra a chave pública: age1...
 
 ### Instalação na VM
 
-1. **Bucket:** no console da Oracle, crie `bruzfin-backup` em Object Storage. Ele já nasce privado. Anote o *namespace* mostrado no bucket.
-2. **Chave S3:** em Perfil, vá em **Customer secret keys** e gere uma chave. Anote a *access key* e a *secret*, que só aparece uma vez.
+1. **Bucket:** no console da Oracle, crie `bruzfin-backup` em Object Storage. Ele já nasce privado. Anote o _namespace_ mostrado no bucket.
+2. **Chave S3:** em Perfil, vá em **Customer secret keys** e gere uma chave. Anote a _access key_ e a _secret_, que só aparece uma vez.
 3. Na VM:
 
 ```bash

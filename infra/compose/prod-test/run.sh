@@ -36,3 +36,12 @@ if [[ "$users" != 1 ]]; then
 fi
 
 python3 -I "$here/smoke.py" "http://localhost:18080" "$email" "$password"
+
+# Console de admin: fora do proxy público, mas acessível em 127.0.0.1 (pelo túnel SSH na VM).
+admin_port=$(grep '^BRUZFIN_ADMIN_PORT=' "$here/test.env" | cut -d= -f2)
+if curl -fs -o /dev/null "http://127.0.0.1:$admin_port/admin/master/console/"; then
+  echo "ok    console de admin responde só na porta local $admin_port"
+else
+  echo "FALHA console de admin não responde na porta local $admin_port"
+  exit 1
+fi

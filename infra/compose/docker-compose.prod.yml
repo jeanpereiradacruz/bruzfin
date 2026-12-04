@@ -3,7 +3,8 @@
 #   cp .env.prod.example .env   # e preencha
 #   docker compose -f docker-compose.prod.yml up -d
 #
-# - Só o proxy publica porta, e só em 127.0.0.1: o Tailscale Funnel entrega o tráfego público a ele (KAN-35).
+# - Portas só em 127.0.0.1: o proxy, que o Tailscale Funnel publica (KAN-35), e o console de admin do
+#   Keycloak, alcançado só por túnel SSH pelo Tailscale.
 # - Imagens próprias no GHCR (API e Keycloak com tema e realm), com a tag do commit.
 # - Sem Mailpit, sem usuários de teste do realm, sem perfil local da API.
 # - Segredos só no .env da VM; o compose falha se algum faltar.
@@ -119,6 +120,9 @@ services:
       # TLS termina no Funnel; o nginx repassa esquema e host originais.
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
+      # Console de admin só por túnel SSH pelo Tailscale (o proxy público devolve 404 para /admin):
+      #   ssh -L 8180:127.0.0.1:8180 <vm>  e abra http://localhost:8180/admin
+      KC_HOSTNAME_ADMIN: http://localhost:${BRUZFIN_ADMIN_PORT:-8180}
       JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=60
       BRUZFIN_SMTP_HOST: ${BRUZFIN_SMTP_HOST:?defina no .env}
       BRUZFIN_SMTP_PORT: ${BRUZFIN_SMTP_PORT:?defina no .env}
@@ -131,6 +135,9 @@ services:
       BRUZFIN_GOOGLE_ENABLED: ${BRUZFIN_GOOGLE_ENABLED:-false}
       BRUZFIN_GOOGLE_CLIENT_ID: ${BRUZFIN_GOOGLE_CLIENT_ID:-desligado}
       BRUZFIN_GOOGLE_CLIENT_SECRET: ${BRUZFIN_GOOGLE_CLIENT_SECRET:-desligado}
+    ports:
+      # Só para o console de admin, pelo túnel SSH; nunca publicado pelo Funnel.
+      - "127.0.0.1:${BRUZFIN_ADMIN_PORT:-8180}:8080"
     depends_on:
       postgres:
         condition: service_healthy

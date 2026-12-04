@@ -55,6 +55,8 @@ for path, expected in [
     ("/admin/", 404),
     ("/admin/master/console/", 404),
     ("/actuator/health", 404),
+    ("/realms/master/.well-known/openid-configuration", 404),
+    ("/realms/bruzfin/account/", 404),
     ("/metrics", 404),
     ("/qualquer-coisa", 404),
 ]:

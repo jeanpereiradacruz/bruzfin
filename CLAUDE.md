@@ -60,6 +60,7 @@ Padrões previstos: Strategy (parsers CSV/XLSX/OFX), Chain of Responsibility (au
 - SOLID e design patterns; casos de uso pequenos e testados.
 - **Dinheiro**: `NUMERIC(19,2)` + `BigDecimal` no backend; centavos inteiros (`Money`) no TS. Nunca float.
 - IDs UUIDv7. Logs sem dados financeiros nem tokens.
+- **Migrations Flyway compatíveis com a versão anterior** (expandir/contrair): o deploy automático faz rollback só das imagens, não do banco.
 - Bean Validation na entrada; Zod no app.
 - Segredos só em variáveis de ambiente; `.env` no `.gitignore`, `.env.example` versionado.
 - Textos da UI em português (pt-BR).

@@ -111,6 +111,33 @@ maestro test .maestro      # cadastro, login, recuperar senha, cancelamento, con
 - Para tirar prints durante o desenvolvimento (testes visuais), inicie o Metro com
   `EXPO_PUBLIC_ALLOW_SCREEN_CAPTURE=1 pnpm start`. A exceção só vale em build de desenvolvimento.
 
+## APK de produção (KAN-38)
+
+O APK é gerado na própria máquina, sem conta na Expo: `expo prebuild` + Gradle.
+
+**Uma vez só:**
+
+1. Crie a chave de assinatura com `scripts/create-release-key.sh`. Ela fica fora do repositório, em `~/.config/bruzfin/release/` (`bruzfin-release.p12` + `signing.env`, com permissão 600).
+   - **Guarde os dois arquivos no gerenciador de senhas.** O `.p12` vai em base64: `base64 -w0 bruzfin-release.p12`.
+   - Sem essa chave, o Android recusa atualizar o app instalado: seria preciso desinstalar e instalar de novo.
+2. Copie `.env.production.example` para `.env.production` (não vai para o git) e preencha com o endereço público do Funnel.
+
+**A cada versão:**
+
+```bash
+apps/mobile/scripts/build-apk.sh   # gera apps/mobile/dist/bruzfin-<versão>-<versionCode>.apk
+```
+
+- O `versionCode` é o número de commits da branch, então cada build novo é aceito como atualização.
+- A assinatura de release vem de `plugins/with-release-signing.js`. Ele lê a chave do ambiente na hora do build e nunca usa a chave de debug.
+- O script confere o APK antes de entregar:
+  - assinatura própria, e não a de debug;
+  - endereços de produção embutidos;
+  - nenhum `localhost`.
+
+  O `src/infrastructure/config/env.ts` também recusa endereço sem HTTPS em release.
+- **Instalar no celular:** passe o `.apk` para o celular (cabo, Google Drive ou Telegram) e abra. Na primeira vez, o Android pede para permitir a instalação desse app de origem. Com cabo: `adb install -r dist/bruzfin-….apk`.
+
 ## Dica de build
 
 `pnpm android` compila só para a arquitetura do aparelho conectado. Rodando o Gradle direto,

@@ -3,12 +3,17 @@ import { z } from 'zod';
 /** Redirect do Authorization Code. Precisa bater com o `scheme` do app.json e o client do realm. */
 export const AUTH_REDIRECT_URI = 'bruzfin://auth/callback';
 
-/** Valores do ambiente local (Docker Compose + `adb reverse`). Só usados em desenvolvimento. */
-const localDefaults = {
-  apiUrl: 'http://localhost:8280',
-  authIssuer: 'http://localhost:8180/realms/bruzfin',
-  authClientId: 'bruzfin-mobile',
-} as const;
+/**
+ * Valores do ambiente local (Docker Compose + `adb reverse`). Só usados em desenvolvimento: no build de
+ * release `__DEV__` é `false` e o minificador remove o objeto inteiro, então nenhum `localhost` vai no APK.
+ */
+const localDefaults = __DEV__
+  ? ({
+      apiUrl: 'http://localhost:8280',
+      authIssuer: 'http://localhost:8180/realms/bruzfin',
+      authClientId: 'bruzfin-mobile',
+    } as const)
+  : undefined;
 
 const schema = z.object({
   apiUrl: z.url({ protocol: /^https?$/ }),

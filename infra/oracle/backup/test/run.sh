@@ -13,7 +13,10 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 backup_dir="$(dirname "$here")"
 compose_dir="$(cd "$backup_dir/../../compose" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/bruzfin-backup-test.XXXXXX")"
+# No modo systemd o teste fica fora do /tmp, como o destino real (/var/backups): com PrivateTmp, o serviço
+# não enxerga o /tmp da máquina.
+if [[ "${2:-}" == systemd ]]; then work_base="$HOME"; else work_base="${TMPDIR:-/tmp}"; fi
+work="$(mktemp -d "$work_base/bruzfin-backup-test.XXXXXX")"
 s3_name="bruzfin-backuptest-s3"
 failures=0
 

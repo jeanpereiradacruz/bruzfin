@@ -104,8 +104,8 @@ jobs:
         run: shellcheck -x infra/oracle/backup/*.sh infra/oracle/backup/test/run.sh infra/deploy/*.sh infra/deploy/test/run.sh
       - name: Backup, retenção e restauração num PostgreSQL limpo (destino S3)
         run: infra/oracle/backup/test/run.sh s3
-      - name: Backup, retenção e restauração num PostgreSQL limpo (destino em pasta local)
-        run: infra/oracle/backup/test/run.sh local
+      - name: Backup, retenção e restauração num PostgreSQL limpo (destino em pasta local, pelo systemd)
+        run: infra/oracle/backup/test/run.sh local systemd
 
   publish:
     name: Publica as imagens no GHCR

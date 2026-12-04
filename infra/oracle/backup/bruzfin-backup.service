@@ -1,0 +1,16 @@
+# Backup diário criptografado do PostgreSQL (KAN-37). Instalação: infra/README.md, seção "Backup".
+# Falha aparece em `systemctl status bruzfin-backup` e `journalctl -u bruzfin-backup` (sem email).
+[Unit]
+Description=BruzFin: backup criptografado do PostgreSQL para o Object Storage
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/bruzfin/backup.env
+ExecStart=/opt/bruzfin/infra/oracle/backup/backup.sh
+PrivateTmp=true
+NoNewPrivileges=true
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h

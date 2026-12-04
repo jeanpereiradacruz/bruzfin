@@ -1,5 +1,5 @@
 # Imagens de produção (KAN-34): compila a API e o Keycloak (tema + realm), sobe o docker-compose.prod.yml
-# e roda o smoke test pelo proxy. O push para o GHCR e o deploy ficam no KAN-36.
+# e roda o smoke test pelo proxy. Antes, testa o proxy nginx sozinho (KAN-35). O push para o GHCR e o deploy ficam no KAN-36.
 name: Imagens
 
 on:
@@ -59,6 +59,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Proxy nginx (rotas, limites e cabeçalhos, com serviços falsos)
+        run: infra/compose/nginx/test/run.sh
       - run: pnpm install --frozen-lockfile
       - name: Tema do Keycloak (.jar)
         run: pnpm --filter @bruzfin/keycloak-theme build:jar

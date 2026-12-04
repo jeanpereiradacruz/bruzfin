@@ -53,7 +53,7 @@ O Keycloak só manda dois emails: verificação de cadastro e recuperação de s
 - **Brevo** (plano grátis, 300 emails/dia): no `.env`, comente o bloco do Mailpit e preencha o bloco do Brevo, que já está no `.env.example`. Use o host `smtp-relay.brevo.com`, a porta `587` com STARTTLS, o login SMTP e a chave SMTP. Depois rode `docker compose ... up -d keycloak`. Como o realm já existe, o import não reaplica o SMTP: troque também em _Realm settings → Email_ no console, ou recrie o banco do Keycloak (veja acima). A chave fica só no `.env`.
 - O remetente (`BRUZFIN_SMTP_FROM`) precisa estar verificado em _Brevo → Senders_. Sem domínio próprio, o remetente é um email pessoal verificado, e a entrega pode cair no spam. Com domínio, configure SPF, DKIM e DMARC no DNS seguindo o Brevo.
 - **Validade dos links** (realm): recuperação de senha **30 min**, verificação de email **12 h**. Os dois só podem ser usados uma vez.
-- **Reenvio**: o "Enviar de novo" da verificação de email espera **2 min** entre envios. A recuperação de senha não tem limite próprio no Keycloak. Na nuvem, ela fica atrás do limite de requisições do nginx (KAN-35).
+- **Reenvio**: o "Enviar de novo" da verificação de email espera **2 min** entre envios. A recuperação de senha não tem limite próprio no Keycloak. Na nuvem, ela fica atrás do limite de requisições do nginx (ver "Proxy e Tailscale Funnel").
 - O `KeycloakEmailIT` sobe Keycloak e Mailpit e confere o envio e as validades.
 
 ## Continuar com Google (KAN-27)
@@ -92,7 +92,7 @@ A VM roda o `compose/docker-compose.prod.yml`. Ele usa as mesmas peças do ambie
 - **Imagens próprias** no GHCR, com a tag do commit:
   - `bruzfin-api` (`services/api/Dockerfile`): o `.jar` é compilado fora do Docker, e a imagem roda num JRE 25 com usuário sem root e o perfil `prod`.
   - `bruzfin-keycloak` (`images/keycloak/Dockerfile`): tema BruzFin e realm embutidos, com `kc.sh build` para subir com `start --optimized`. Os usuários de teste ficam de fora.
-- **Só o proxy nginx publica porta**, e só em `127.0.0.1`. Ele passa `/api/` para a API e `/realms/` e `/resources/` para o Keycloak; o resto, incluindo o console de admin, recebe 404. O Tailscale Funnel entrega o tráfego público a ele (KAN-35).
+- **Portas só em `127.0.0.1`:** o proxy nginx, que o Tailscale Funnel publica, e o console de admin do Keycloak, que só se alcança por túnel SSH (ver abaixo).
 - **Endereços:** o Keycloak usa `BRUZFIN_PUBLIC_URL` como emissor e nos links dos emails. A API exige esse emissor, mas busca as chaves do token direto no Keycloak, pela rede interna (`BRUZFIN_AUTH_JWK_SET_URI`).
 - Sem Mailpit: o email sai pelo Brevo.
 - Cada serviço tem limite de memória: cerca de 6 GB no total nos 24 GB da VM, e uns 1,5 GB em uso real. Os logs giram em 5 × 10 MB.
@@ -109,6 +109,38 @@ infra/compose/prod-test/run.sh   # sobe, roda o smoke test e desmonta
 ```
 
 O smoke test (`prod-test/smoke.py`) confere as rotas do proxy e que o realm não tem usuários de teste. Depois faz o login PKCE do app e chama `/api/v1/me` com o token. O workflow **Imagens** roda o mesmo teste em todo PR que mexe na API ou na infra.
+
+### Proxy e Tailscale Funnel (KAN-35)
+
+O endereço público é `https://<maquina>.<tailnet>.ts.net`, sem domínio próprio e sem porta aberta na VM. O Funnel termina o HTTPS (certificado do Tailscale) e entrega ao nginx em `127.0.0.1:8080`. O nginx (`compose/nginx/bruzfin.conf`) faz o seguinte:
+
+- **Rotas:** `/api/` vai para a API. `/realms/bruzfin/` e `/resources/` vão para o Keycloak. Todo o resto recebe 404, inclusive `/admin`, `/realms/master`, o console de conta (`/realms/bruzfin/account`) e as métricas.
+- **Limites por IP**, com 429 ao passar:
+
+  | Rota | Limite |
+  | --- | --- |
+  | Envios de login, cadastro, recuperar senha e nova senha (`login-actions`, só POST) | 10/min, rajada de 5 |
+  | Endpoint de token (troca do código e renovação) | 30/min, rajada de 10 |
+  | Demais páginas do login e tema | 10/s, rajada de 20 a 40 |
+  | API | 20/s, rajada de 40. O limite por usuário fica no Bucket4j da API. |
+
+- **IP real:** o nginx confia no `X-Forwarded-For` que o Funnel manda. Só o Funnel alcança a porta, e os limites usam esse IP.
+- **Cabeçalhos:** HSTS, `nosniff` e `Referrer-Policy: no-referrer` em tudo. Na API também vão `X-Frame-Options: DENY` e `Cache-Control: no-store`. Nas páginas de login, o Keycloak manda a CSP e o `X-Frame-Options` dele. O nginx não mostra a versão.
+
+Teste do proxy com serviços falsos (roda no workflow **Imagens**, antes do build):
+
+```bash
+infra/compose/nginx/test/run.sh
+```
+
+Ligar o Funnel na VM (uma vez, depois do `tailscale up`):
+
+1. No admin do Tailscale, em **DNS**, ative **MagicDNS** e **HTTPS Certificates**.
+2. Em **Access controls**, permita o Funnel para a máquina. O próprio comando abaixo mostra o link que libera isso.
+3. Na VM, rode `sudo tailscale funnel --bg 8080`. Ele fica ligado depois de reiniciar a VM. Confira com `tailscale funnel status`.
+4. Coloque o endereço mostrado em `BRUZFIN_PUBLIC_URL`, no `.env` da VM.
+
+**Console de admin do Keycloak:** ele não passa pelo Funnel. Abra um túnel SSH pelo Tailscale com `ssh -L 8180:127.0.0.1:8180 <usuario>@<maquina>` e acesse `http://localhost:8180/admin`.
 
 ## Parar
 

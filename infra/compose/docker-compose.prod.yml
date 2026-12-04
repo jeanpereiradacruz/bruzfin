@@ -1,0 +1,204 @@
+# Produção do BruzFin na VM ARM da Oracle (KAN-34).
+# Uso (na VM, em /opt/bruzfin):
+#   cp .env.prod.example .env   # e preencha
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# - Só o proxy publica porta, e só em 127.0.0.1: o Tailscale Funnel entrega o tráfego público a ele (KAN-35).
+# - Imagens próprias no GHCR (API e Keycloak com tema e realm), com a tag do commit.
+# - Sem Mailpit, sem usuários de teste do realm, sem perfil local da API.
+# - Segredos só no .env da VM; o compose falha se algum faltar.
+
+name: bruzfin
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  postgres:
+    <<: *defaults
+    image: postgres:18.6-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?defina no .env}
+      POSTGRES_DB: postgres
+      BRUZFIN_DB_PASSWORD: ${BRUZFIN_DB_PASSWORD:?defina no .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina no .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bruzfin && pg_isready -U postgres -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  valkey:
+    <<: *defaults
+    image: valkey/valkey:8.1.11-alpine
+    command:
+      - valkey-server
+      - --requirepass
+      - ${VALKEY_PASSWORD:?defina no .env}
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    environment:
+      REDISCLI_AUTH: ${VALKEY_PASSWORD}
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+
+  kafka:
+    <<: *defaults
+    image: apache/kafka:4.3.2
+    environment:
+      KAFKA_NODE_ID: 1
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:?defina no .env}
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Só a rede interna do compose: nenhum cliente fora dos containers.
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  keycloak:
+    <<: *defaults
+    image: ${BRUZFIN_IMAGE_REGISTRY:-ghcr.io/jeanpereiradacruz}/bruzfin-keycloak:${BRUZFIN_IMAGE_TAG:?defina no .env}
+    environment:
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?defina no .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina no .env}
+      # Endereço público (https://<maquina>.<tailnet>.ts.net): links dos emails, redirects e emissor dos tokens.
+      KC_HOSTNAME: ${BRUZFIN_PUBLIC_URL:?defina no .env}
+      # TLS termina no Funnel; o nginx repassa esquema e host originais.
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=60
+      BRUZFIN_SMTP_HOST: ${BRUZFIN_SMTP_HOST:?defina no .env}
+      BRUZFIN_SMTP_PORT: ${BRUZFIN_SMTP_PORT:?defina no .env}
+      BRUZFIN_SMTP_FROM: ${BRUZFIN_SMTP_FROM:?defina no .env}
+      BRUZFIN_SMTP_AUTH: ${BRUZFIN_SMTP_AUTH:-true}
+      BRUZFIN_SMTP_USER: ${BRUZFIN_SMTP_USER:-}
+      BRUZFIN_SMTP_PASSWORD: ${BRUZFIN_SMTP_PASSWORD:-}
+      BRUZFIN_SMTP_STARTTLS: ${BRUZFIN_SMTP_STARTTLS:-true}
+      BRUZFIN_SMTP_SSL: ${BRUZFIN_SMTP_SSL:-false}
+      BRUZFIN_GOOGLE_ENABLED: ${BRUZFIN_GOOGLE_ENABLED:-false}
+      BRUZFIN_GOOGLE_CLIENT_ID: ${BRUZFIN_GOOGLE_CLIENT_ID:-desligado}
+      BRUZFIN_GOOGLE_CLIENT_SECRET: ${BRUZFIN_GOOGLE_CLIENT_SECRET:-desligado}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status": "UP"' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1536m
+
+  api:
+    <<: *defaults
+    image: ${BRUZFIN_IMAGE_REGISTRY:-ghcr.io/jeanpereiradacruz}/bruzfin-api:${BRUZFIN_IMAGE_TAG:?defina no .env}
+    environment:
+      BRUZFIN_DB_URL: jdbc:postgresql://postgres:5432/bruzfin
+      BRUZFIN_DB_USER: bruzfin
+      BRUZFIN_DB_PASSWORD: ${BRUZFIN_DB_PASSWORD}
+      BRUZFIN_VALKEY_HOST: valkey
+      BRUZFIN_VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+      BRUZFIN_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      BRUZFIN_AUTH_ISSUER_URI: ${BRUZFIN_PUBLIC_URL}/realms/bruzfin
+      # Chaves do token direto no Keycloak, sem sair para a internet.
+      BRUZFIN_AUTH_JWK_SET_URI: http://keycloak:8080/realms/bruzfin/protocol/openid-connect/certs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  proxy:
+    <<: *defaults
+    image: nginx:1.29.3-alpine
+    volumes:
+      - ./nginx/bruzfin.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      # Só na própria VM: o Tailscale Funnel publica esta porta com HTTPS (KAN-35).
+      - "127.0.0.1:${BRUZFIN_PROXY_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+volumes:
+  postgres-data:
+  valkey-data:
+  kafka-data:

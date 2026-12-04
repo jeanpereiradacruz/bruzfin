@@ -1,0 +1,4 @@
+# Só o tema e o realm entram no contexto da imagem do Keycloak.
+*
+!keycloak-theme/providers/bruzfin-theme.jar
+!compose/keycloak/bruzfin-realm.json

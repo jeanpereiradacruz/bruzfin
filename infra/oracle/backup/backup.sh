@@ -3,7 +3,7 @@
 #
 # 1. pg_dump (formato custom) de cada banco, criptografado com age já na saída do pg_dump: o dump
 #    aberto nunca vai para o disco. Só a chave pública fica na VM; a privada fica com o usuário.
-# 2. Envio para o bucket privado do Object Storage (API S3): daily/<data>/; aos domingos também
+# 2. Envio para o destino (bucket S3 privado ou pasta em outro disco, ver lib.sh): daily/<data>/; aos domingos também
 #    weekly/<data>/ e no dia 1º também monthly/<data>/. O MANIFEST (sha256 de cada arquivo) vai por
 #    último: pasta sem MANIFEST é backup incompleto e a restauração a ignora.
 # 3. Retenção: 7 diários, 4 semanais e 3 mensais; os mais antigos são apagados.
@@ -16,8 +16,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source-path=SCRIPTDIR
 source "$here/lib.sh"
 
-require_env BACKUP_COMPOSE_FILE BACKUP_COMPOSE_ENV_FILE BACKUP_AGE_RECIPIENT \
-  BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY
+require_env BACKUP_COMPOSE_FILE BACKUP_COMPOSE_ENV_FILE BACKUP_AGE_RECIPIENT
+check_destination
 
 # BACKUP_NOW (segundos desde 1970) só existe para o teste simular dias diferentes.
 now="${BACKUP_NOW:-$(date -u +%s)}"

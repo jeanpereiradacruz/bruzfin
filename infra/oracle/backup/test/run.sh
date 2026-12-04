@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Teste do backup e da restauração (KAN-37), no CI e na máquina local:
-#   infra/oracle/backup/test/run.sh        (precisa de docker e do age no PATH)
+# Teste do backup e da restauração (KAN-37, KAN-39), no CI e na máquina local:
+#   infra/oracle/backup/test/run.sh [s3|local]     (padrão s3; precisa de docker e do age no PATH)
 #
-# Sobe o PostgreSQL do compose de produção (com o init real) e um "Object Storage" falso (rclone serve s3).
+# Sobe o PostgreSQL do compose de produção (com o init real) e o destino: um "Object Storage" falso
+# (rclone serve s3) ou uma pasta fazendo o papel do outro disco.
 # Faz backups em 10 datas simuladas, confere a retenção 7/4/3, que nada aberto chega ao bucket, que backup
 # com falha não deixa rastro, e restaura o mais novo num PostgreSQL recém-criado.
 set -euo pipefail
@@ -17,11 +18,19 @@ failures=0
 export BACKUP_COMPOSE_PROJECT=bruzfin-backuptest
 export BACKUP_COMPOSE_FILE="$compose_dir/docker-compose.prod.yml"
 export BACKUP_COMPOSE_ENV_FILE="$compose_dir/prod-test/test.env"
-export BACKUP_S3_ENDPOINT=http://127.0.0.1:19100
-export BACKUP_S3_REGION=sa-saopaulo-1
-export BACKUP_S3_BUCKET=bruzfin-backup
-export BACKUP_S3_ACCESS_KEY_ID=chave-teste
-export BACKUP_S3_SECRET_ACCESS_KEY=segredo-teste
+export BACKUP_DESTINATION="${1:-s3}"
+if [[ "$BACKUP_DESTINATION" == s3 ]]; then
+  export BACKUP_S3_ENDPOINT=http://127.0.0.1:19100
+  export BACKUP_S3_REGION=sa-saopaulo-1
+  export BACKUP_S3_BUCKET=bruzfin-backup
+  export BACKUP_S3_ACCESS_KEY_ID=chave-teste
+  export BACKUP_S3_SECRET_ACCESS_KEY=segredo-teste
+  bucket="$work/s3/bruzfin-backup"
+else
+  export BACKUP_LOCAL_DIR="$work/disco"
+  bucket="$work/disco/bruzfin-backup"
+fi
+echo "destino: $BACKUP_DESTINATION"
 export TMPDIR="$work"
 export LC_ALL=C
 
@@ -51,9 +60,18 @@ age-keygen -o "$work/chave-privada.txt" 2> /dev/null
 BACKUP_AGE_RECIPIENT="$(age-keygen -y "$work/chave-privada.txt")"
 export BACKUP_AGE_RECIPIENT
 
-mkdir -p "$work/s3/$BACKUP_S3_BUCKET"
-docker run -d --name "$s3_name" --user "$(id -u):$(id -g)" -p 127.0.0.1:19100:8080 -v "$work/s3:/data" \
-  "$RCLONE_IMAGE" serve s3 --addr :8080 --auth-key "chave-teste,segredo-teste" /data > /dev/null
+if [[ "$BACKUP_DESTINATION" == s3 ]]; then
+  mkdir -p "$bucket"
+  docker run -d --name "$s3_name" --user "$(id -u):$(id -g)" -p 127.0.0.1:19100:8080 -v "$work/s3:/data" \
+    "$RCLONE_IMAGE" serve s3 --addr :8080 --auth-key "chave-teste,segredo-teste" /data > /dev/null
+else
+  # Disco do backup "desmontado": sem o .bruzfin-backup, o backup recusa gravar.
+  mkdir -p "$BACKUP_LOCAL_DIR"
+  compose up -d --wait postgres > /dev/null 2>&1
+  refuses "disco do backup sem o .bruzfin-backup (não montado) é recusado" "$backup_dir/backup.sh"
+  expect "e nada é gravado nele" "$(find "$BACKUP_LOCAL_DIR" -mindepth 1)" ""
+  touch "$BACKUP_LOCAL_DIR/.bruzfin-backup"
+fi
 
 compose up -d --wait postgres > /dev/null 2>&1
 
@@ -76,7 +94,6 @@ for day in 2026-01-01 2026-02-01 2026-03-01 2026-04-01 2026-04-05 2026-04-12 202
 done
 echo "ok    10 backups feitos"
 
-bucket="$work/s3/$BACKUP_S3_BUCKET"
 listing() { find "$bucket/$1" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | cut -c1-10 | paste -sd ' '; }
 newest="$bucket/daily/2026-04-22T063000Z"
 expect "diários: os 7 mais novos" "$(listing daily)" \

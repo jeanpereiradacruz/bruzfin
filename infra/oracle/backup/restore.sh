@@ -13,8 +13,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source-path=SCRIPTDIR
 source "$here/lib.sh"
 
-require_env BACKUP_COMPOSE_FILE BACKUP_COMPOSE_ENV_FILE \
-  BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY
+require_env BACKUP_COMPOSE_FILE BACKUP_COMPOSE_ENV_FILE
+check_destination
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/bruzfin-restore.XXXXXX")"
 trap 'rm -rf "$work"' EXIT

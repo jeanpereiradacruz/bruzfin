@@ -76,6 +76,7 @@ A identidade não conhece o módulo do lar.
 - Testes de integração (`*IT`) usam **Testcontainers** com Keycloak 26 (mesmo realm do compose), PostgreSQL 18, Valkey 8 e Kafka 4, nas mesmas versões do compose (`TestcontainersConfiguration`), e precisam de Docker. Sem Docker eles são pulados. Os tokens são obtidos pelo mesmo fluxo do app (Authorization Code + PKCE, `KeycloakPkce`).
 - **Contrato OpenAPI**: o `BruzfinApiApplicationIT` compara o `/v3/api-docs` com `packages/api-client/openapi.json`. Mudou a API? `./mvnw verify -Dbruzfin.openapi.update=true` e depois `pnpm --filter @bruzfin/api-client generate`.
 - O profile `local` lê `BRUZFIN_DB_*`, `BRUZFIN_VALKEY_*` e `BRUZFIN_KAFKA_BOOTSTRAP_SERVERS`. Os padrões batem com o `infra/compose/.env.example`.
+- O profile `prod` (imagem Docker, `infra/compose/docker-compose.prod.yml`) não tem valores padrão: se faltar alguma variável, a API não sobe. Ele também lê `BRUZFIN_AUTH_ISSUER_URI`, que é o emissor público, e `BRUZFIN_AUTH_JWK_SET_URI`, de onde vêm as chaves do token pela rede interna do Keycloak. A imagem é montada a partir do `.jar`: `./mvnw -DskipTests package && docker build -t bruzfin-api .`
 - O Maven Wrapper baixa o Maven 3.10.0 e confere o SHA-256 da distribuição.
 
 ## Endpoints

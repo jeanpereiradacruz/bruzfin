@@ -1,0 +1,28 @@
+# Profile de produção (VM Oracle, docker-compose.prod.yml, KAN-34).
+# Sem valores padrão para endereços e segredos: se faltar alguma variável, a API não sobe.
+server:
+  port: 8080
+  # Atrás do nginx e do Tailscale Funnel: esquema e host vêm de X-Forwarded-*.
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    url: ${BRUZFIN_DB_URL}
+    username: ${BRUZFIN_DB_USER}
+    password: ${BRUZFIN_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+  data:
+    redis:
+      host: ${BRUZFIN_VALKEY_HOST}
+      port: ${BRUZFIN_VALKEY_PORT:6379}
+      password: ${BRUZFIN_VALKEY_PASSWORD}
+  kafka:
+    bootstrap-servers: ${BRUZFIN_KAFKA_BOOTSTRAP_SERVERS}
+
+bruzfin:
+  security:
+    # Emissor público (o que vai no token) e chaves pela rede interna do compose.
+    issuer-uri: ${BRUZFIN_AUTH_ISSUER_URI}
+    jwk-set-uri: ${BRUZFIN_AUTH_JWK_SET_URI}
+    public-api-docs: false

@@ -142,6 +142,65 @@ Ligar o Funnel na VM (uma vez, depois do `tailscale up`):
 
 **Console de admin do Keycloak:** ele não passa pelo Funnel. Abra um túnel SSH pelo Tailscale com `ssh -L 8180:127.0.0.1:8180 <usuario>@<maquina>` e acesse `http://localhost:8180/admin`.
 
+## Backup (KAN-37)
+
+Todo dia às 03:30 (Brasília), o timer `bruzfin-backup` roda `oracle/backup/backup.sh` na VM:
+
+1. Faz `pg_dump` dos bancos `bruzfin` e `keycloak`, **criptografado com [age](https://age-encryption.org) na saída do `pg_dump`**. O dump aberto nunca vai para o disco. Na VM fica só a chave **pública**.
+2. Envia para um bucket **privado** do Oracle Object Storage (API S3, dentro dos 20 GB grátis):
+   - `daily/<data>/` todo dia;
+   - `weekly/<data>/` também aos domingos;
+   - `monthly/<data>/` também no dia 1º.
+
+   O `MANIFEST` (sha256 de cada arquivo) vai por último. Um backup sem ele está incompleto e não é usado.
+3. Mantém 7 diários, 4 semanais e 3 mensais, e apaga os mais antigos.
+
+Falhas aparecem em `systemctl status bruzfin-backup` (estado `failed`) e em `journalctl -u bruzfin-backup`. Não há email de aviso.
+
+O teste `oracle/backup/test/run.sh` roda no workflow **Imagens** e localmente (precisa do `age`). Ele faz backups em 10 datas simuladas e confere a retenção, a criptografia e a falha com o banco fora do ar. Depois restaura num PostgreSQL novo e confere os valores, o dono das tabelas e a RLS.
+
+### Chave do backup (uma vez, no seu computador, não na VM)
+
+```bash
+age-keygen -o bruzfin-backup.key   # mostra a chave pública: age1...
+```
+
+- Guarde **`bruzfin-backup.key`** (a privada) no gerenciador de senhas e numa cópia offline, como um pendrive. **Sem ela não há como restaurar**, e ela não deve ficar na nuvem.
+- A chave pública (`age1...`) vai no `BACKUP_AGE_RECIPIENT`.
+
+### Instalação na VM
+
+1. **Bucket:** no console da Oracle, crie `bruzfin-backup` em Object Storage. Ele já nasce privado. Anote o *namespace* mostrado no bucket.
+2. **Chave S3:** em Perfil, vá em **Customer secret keys** e gere uma chave. Anote a *access key* e a *secret*, que só aparece uma vez.
+3. Na VM:
+
+```bash
+sudo apt-get install -y age
+sudo install -d -m 700 /etc/bruzfin
+sudo install -m 600 /opt/bruzfin/infra/oracle/backup/backup.env.example /etc/bruzfin/backup.env
+sudo nano /etc/bruzfin/backup.env   # chave pública, endpoint, bucket e chave S3
+sudo cp /opt/bruzfin/infra/oracle/backup/bruzfin-backup.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now bruzfin-backup.timer
+sudo systemctl start bruzfin-backup && journalctl -u bruzfin-backup -n 20   # primeiro backup agora
+```
+
+### Restaurar
+
+A restauração **apaga o conteúdo atual** dos bancos. Ela para a API e o Keycloak durante o processo e sobe os dois no fim.
+
+```bash
+scp bruzfin-backup.key <usuario>@<maquina>:/tmp/   # só durante a restauração
+ssh <usuario>@<maquina>
+set -a; source /etc/bruzfin/backup.env; set +a
+export BACKUP_AGE_IDENTITY=/tmp/bruzfin-backup.key
+/opt/bruzfin/infra/oracle/backup/restore.sh --listar                         # backups completos, o mais novo primeiro
+/opt/bruzfin/infra/oracle/backup/restore.sh --confirmar                      # o diário mais novo
+/opt/bruzfin/infra/oracle/backup/restore.sh --confirmar monthly/<data>       # ou um específico
+shred -u /tmp/bruzfin-backup.key
+```
+
+Antes de mexer no banco, o script confere o `MANIFEST` e se a chave abre todos os arquivos. Numa VM nova, suba antes só o PostgreSQL (`docker compose ... up -d postgres`) para o init criar os papéis `bruzfin` e `keycloak`.
+
 ## Parar
 
 ```bash

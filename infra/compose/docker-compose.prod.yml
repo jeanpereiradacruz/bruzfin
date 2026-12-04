@@ -189,8 +189,12 @@ services:
     image: nginx:1.29.3-alpine
     volumes:
       - ./nginx/bruzfin.conf:/etc/nginx/conf.d/default.conf:ro
+    environment:
+      # Hash do bruzfin.conf, passado pelo deploy (KAN-36): quando a configuração muda, o compose recria o
+      # proxy. Sem isso o nginx seguiria com a versão antiga (o arquivo montado fica preso ao original).
+      BRUZFIN_PROXY_CONFIG_HASH: ${BRUZFIN_PROXY_CONFIG_HASH:-}
     ports:
-      # Só na própria VM: o Tailscale Funnel publica esta porta com HTTPS (KAN-35).
+      # Só na própria máquina: o Tailscale Funnel publica esta porta com HTTPS (KAN-35).
       - "127.0.0.1:${BRUZFIN_PROXY_PORT:-8380}:8080"
     depends_on:
       api:

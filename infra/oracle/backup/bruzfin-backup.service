@@ -1,7 +1,7 @@
 # Backup diário criptografado do PostgreSQL (KAN-37). Instalação: infra/README.md, seção "Backup".
 # Falha aparece em `systemctl status bruzfin-backup` e `journalctl -u bruzfin-backup` (sem email).
 [Unit]
-Description=BruzFin: backup criptografado do PostgreSQL para o Object Storage
+Description=BruzFin: backup criptografado do PostgreSQL
 Wants=network-online.target docker.service
 After=network-online.target docker.service
 
@@ -9,6 +9,12 @@ After=network-online.target docker.service
 Type=oneshot
 EnvironmentFile=/etc/bruzfin/backup.env
 ExecStart=/opt/bruzfin/infra/oracle/backup/backup.sh
+# Pasta de trabalho fora do /tmp: o rclone roda num container e quem monta a pasta nele é o Docker, que
+# enxerga o /tmp da máquina, não o /tmp privado do serviço (PrivateTmp). Os arquivos lá já saem
+# criptografados e são apagados no fim de cada backup.
+StateDirectory=bruzfin-backup
+StateDirectoryMode=0700
+Environment=TMPDIR=/var/lib/bruzfin-backup
 PrivateTmp=true
 NoNewPrivileges=true
 Nice=10

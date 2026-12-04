@@ -72,7 +72,7 @@ rclone_sh() {
   RCLONE_CONFIG_BACKUP_ACCESS_KEY_ID="${BACKUP_S3_ACCESS_KEY_ID:-}" \
   RCLONE_CONFIG_BACKUP_SECRET_ACCESS_KEY="${BACKUP_S3_SECRET_ACCESS_KEY:-}" \
     docker run --rm --network host --user "$(id -u):$(id -g)" \
-      -v "$data_dir:/data" -e HOME=/tmp \
+      -v "$data_dir:/data" -e HOME=/tmp -e RCLONE_CONFIG=/dev/null \
       "${destination[@]}" \
       -e KEEP_DAILY="${BACKUP_KEEP_DAILY:-7}" \
       -e KEEP_WEEKLY="${BACKUP_KEEP_WEEKLY:-4}" \

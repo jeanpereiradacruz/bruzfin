@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Teste do backup e da restauração (KAN-37, KAN-39), no CI e na máquina local:
-#   infra/oracle/backup/test/run.sh [s3|local]     (padrão s3; precisa de docker e do age no PATH)
+#   infra/oracle/backup/test/run.sh [s3|local] [systemd]
+#     (padrão s3; precisa de docker e do age no PATH). Com "systemd" (CI, precisa de sudo), os backups
+#     rodam por systemd-run com as mesmas opções de isolamento da unidade bruzfin-backup.service.
 #
 # Sobe o PostgreSQL do compose de produção (com o init real) e o destino: um "Object Storage" falso
 # (rclone serve s3) ou uma pasta fazendo o papel do outro disco.
@@ -11,7 +13,10 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 backup_dir="$(dirname "$here")"
 compose_dir="$(cd "$backup_dir/../../compose" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/bruzfin-backup-test.XXXXXX")"
+# No modo systemd o teste fica fora do /tmp, como o destino real (/var/backups): com PrivateTmp, o serviço
+# não enxerga o /tmp da máquina.
+if [[ "${2:-}" == systemd ]]; then work_base="$HOME"; else work_base="${TMPDIR:-/tmp}"; fi
+work="$(mktemp -d "$work_base/bruzfin-backup-test.XXXXXX")"
 s3_name="bruzfin-backuptest-s3"
 failures=0
 
@@ -19,6 +24,7 @@ export BACKUP_COMPOSE_PROJECT=bruzfin-backuptest
 export BACKUP_COMPOSE_FILE="$compose_dir/docker-compose.prod.yml"
 export BACKUP_COMPOSE_ENV_FILE="$compose_dir/prod-test/test.env"
 export BACKUP_DESTINATION="${1:-s3}"
+via_systemd="${2:-}"
 if [[ "$BACKUP_DESTINATION" == s3 ]]; then
   export BACKUP_S3_ENDPOINT=http://127.0.0.1:19100
   export BACKUP_S3_REGION=sa-saopaulo-1
@@ -40,7 +46,7 @@ source "$backup_dir/lib.sh"
 cleanup() {
   compose down -v --remove-orphans > /dev/null 2>&1 || true
   docker rm -f "$s3_name" > /dev/null 2>&1 || true
-  rm -rf "$work"
+  if [[ "$via_systemd" == systemd ]]; then sudo rm -rf "$work"; else rm -rf "$work"; fi
 }
 trap cleanup EXIT
 
@@ -54,6 +60,23 @@ refuses() {
   if "$@" > /dev/null 2>&1; then echo "FALHA $description (o comando não falhou)"; failures=$((failures + 1)); else echo "ok    $description"; fi
 }
 sql() { compose exec -T postgres psql -U "$1" -d "$2" -tAq -c "$3"; }
+
+# Roda o backup.sh direto ou, no modo systemd, como a unidade instalada roda: mesmas opções de isolamento
+# (PrivateTmp, StateDirectory, TMPDIR...) lidas do bruzfin-backup.service.
+run_backup() {
+  if [[ "$via_systemd" != systemd ]]; then
+    "$backup_dir/backup.sh"
+    return
+  fi
+  local properties=() line variable
+  while IFS= read -r line; do properties+=(-p "$line"); done < <(
+    grep -E '^(PrivateTmp|NoNewPrivileges|StateDirectory|StateDirectoryMode|Environment)=' \
+      "$backup_dir/bruzfin-backup.service")
+  local environment=()
+  for variable in $(compgen -e | grep -E '^BACKUP_'); do environment+=(-E "$variable=${!variable}"); done
+  sudo systemd-run --quiet --wait --pipe --collect "${properties[@]}" "${environment[@]}" \
+    -E "PATH=$PATH" "$backup_dir/backup.sh"
+}
 
 # Chaves do teste: a pública fica no "VM", a privada só com quem restaura.
 age-keygen -o "$work/chave-privada.txt" 2> /dev/null
@@ -89,10 +112,12 @@ sql keycloak keycloak "CREATE TABLE usuario (email text PRIMARY KEY); INSERT INT
 
 # Backups em 10 datas (UTC 06:30): 1º de jan..abr (mensais), domingos 01/02, 01/03, 05, 12 e 19/04 (semanais).
 for day in 2026-01-01 2026-02-01 2026-03-01 2026-04-01 2026-04-05 2026-04-12 2026-04-19 2026-04-20 2026-04-21 2026-04-22; do
-  BACKUP_NOW="$(date -u -d "$day 06:30" +%s)" "$backup_dir/backup.sh" > "$work/backup-$day.log" 2>&1 \
+  BACKUP_NOW="$(date -u -d "$day 06:30" +%s)" run_backup > "$work/backup-$day.log" 2>&1 \
     || { cat "$work/backup-$day.log"; echo "FALHA backup de $day"; exit 1; }
 done
-echo "ok    10 backups feitos"
+# No modo systemd os arquivos saem como root; o resto do teste mexe neles como o usuário do CI.
+if [[ "$via_systemd" == systemd ]]; then sudo chown -R "$(id -u):$(id -g)" "$work"; fi
+echo "ok    10 backups feitos${via_systemd:+ (pelo systemd)}"
 
 listing() { find "$bucket/$1" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | cut -c1-10 | paste -sd ' '; }
 newest="$bucket/daily/2026-04-22T063000Z"

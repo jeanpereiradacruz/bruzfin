@@ -117,12 +117,12 @@ O endereço público é `https://<maquina>.<tailnet>.ts.net`, sem domínio próp
 - **Rotas:** `/api/` vai para a API. `/realms/bruzfin/` e `/resources/` vão para o Keycloak. Todo o resto recebe 404, inclusive `/admin`, `/realms/master`, o console de conta (`/realms/bruzfin/account`) e as métricas.
 - **Limites por IP**, com 429 ao passar:
 
-  | Rota | Limite |
-  | --- | --- |
-  | Envios de login, cadastro, recuperar senha e nova senha (`login-actions`, só POST) | 10/min, rajada de 5 |
-  | Endpoint de token (troca do código e renovação) | 30/min, rajada de 10 |
-  | Demais páginas do login e tema | 10/s, rajada de 20 a 40 |
-  | API | 20/s, rajada de 40. O limite por usuário fica no Bucket4j da API. |
+  | Rota                                                                               | Limite                                                            |
+  | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+  | Envios de login, cadastro, recuperar senha e nova senha (`login-actions`, só POST) | 10/min, rajada de 5                                               |
+  | Endpoint de token (troca do código e renovação)                                    | 30/min, rajada de 10                                              |
+  | Demais páginas do login e tema                                                     | 10/s, rajada de 20 a 40                                           |
+  | API                                                                                | 20/s, rajada de 40. O limite por usuário fica no Bucket4j da API. |
 
 - **IP real:** o nginx confia no `X-Forwarded-For` que o Funnel manda. Só o Funnel alcança a porta, e os limites usam esse IP.
 - **Cabeçalhos:** HSTS, `nosniff` e `Referrer-Policy: no-referrer` em tudo. Na API também vão `X-Frame-Options: DENY` e `Cache-Control: no-store`. Nas páginas de login, o Keycloak manda a CSP e o `X-Frame-Options` dele. O nginx não mostra a versão.

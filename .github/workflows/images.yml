@@ -89,8 +89,10 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq age
       - name: Shellcheck dos scripts
         run: shellcheck -x infra/oracle/backup/*.sh infra/oracle/backup/test/run.sh
-      - name: Backup, retenção e restauração num PostgreSQL limpo
-        run: infra/oracle/backup/test/run.sh
+      - name: Backup, retenção e restauração num PostgreSQL limpo (destino S3)
+        run: infra/oracle/backup/test/run.sh s3
+      - name: Backup, retenção e restauração num PostgreSQL limpo (destino em pasta local)
+        run: infra/oracle/backup/test/run.sh local
 
   # Check único e sempre presente, para usar como obrigatório na proteção da main.
   result:

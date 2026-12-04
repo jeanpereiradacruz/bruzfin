@@ -1,15 +1,17 @@
-# Produção do BruzFin na VM ARM da Oracle (KAN-34).
-# Uso (na VM, em /opt/bruzfin):
+# Produção do BruzFin (KAN-34): numa VM ou, provisoriamente, no computador do usuário (KAN-39).
+# Uso (em /opt/bruzfin/infra/compose):
 #   cp .env.prod.example .env   # e preencha
-#   docker compose -f docker-compose.prod.yml up -d
+#   docker compose -f docker-compose.prod.yml up -d --wait
 #
-# - Portas só em 127.0.0.1: o proxy, que o Tailscale Funnel publica (KAN-35), e o console de admin do
-#   Keycloak, alcançado só por túnel SSH pelo Tailscale.
-# - Imagens próprias no GHCR (API e Keycloak com tema e realm), com a tag do commit.
+# - Projeto próprio (bruzfin-prod): containers, rede e volumes separados do ambiente de desenvolvimento
+#   (projeto bruzfin), que pode rodar ao mesmo tempo na mesma máquina.
+# - Portas só em 127.0.0.1 e fora das usadas pelo desenvolvimento: o proxy (8380), que o Tailscale Funnel
+#   publica (KAN-35), e o console de admin do Keycloak (8480), alcançado só localmente ou por túnel SSH.
+# - Imagens próprias (API e Keycloak com tema e realm), com a tag do commit.
 # - Sem Mailpit, sem usuários de teste do realm, sem perfil local da API.
-# - Segredos só no .env da VM; o compose falha se algum faltar.
+# - Segredos só no .env; o compose falha se algum faltar.
 
-name: bruzfin
+name: bruzfin-prod
 
 x-defaults: &defaults
   restart: unless-stopped
@@ -121,8 +123,8 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       # Console de admin só por túnel SSH pelo Tailscale (o proxy público devolve 404 para /admin):
-      #   ssh -L 8180:127.0.0.1:8180 <vm>  e abra http://localhost:8180/admin
-      KC_HOSTNAME_ADMIN: http://localhost:${BRUZFIN_ADMIN_PORT:-8180}
+      #   ssh -L 8480:127.0.0.1:8480 <maquina>  e abra http://localhost:8480/admin
+      KC_HOSTNAME_ADMIN: http://localhost:${BRUZFIN_ADMIN_PORT:-8480}
       JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=60
       BRUZFIN_SMTP_HOST: ${BRUZFIN_SMTP_HOST:?defina no .env}
       BRUZFIN_SMTP_PORT: ${BRUZFIN_SMTP_PORT:?defina no .env}
@@ -137,7 +139,7 @@ services:
       BRUZFIN_GOOGLE_CLIENT_SECRET: ${BRUZFIN_GOOGLE_CLIENT_SECRET:-desligado}
     ports:
       # Só para o console de admin, pelo túnel SSH; nunca publicado pelo Funnel.
-      - "127.0.0.1:${BRUZFIN_ADMIN_PORT:-8180}:8080"
+      - "127.0.0.1:${BRUZFIN_ADMIN_PORT:-8480}:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -189,7 +191,7 @@ services:
       - ./nginx/bruzfin.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       # Só na própria VM: o Tailscale Funnel publica esta porta com HTTPS (KAN-35).
-      - "127.0.0.1:${BRUZFIN_PROXY_PORT:-8080}:8080"
+      - "127.0.0.1:${BRUZFIN_PROXY_PORT:-8380}:8080"
     depends_on:
       api:
         condition: service_healthy

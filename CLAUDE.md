@@ -21,7 +21,7 @@ Restrição principal: **tudo grátis**, uso por poucos usuários (um lar). Segu
 
 **Dados/infra**: PostgreSQL 18 · Valkey 8 (não Redis — licença) · Kafka 4 KRaft (1 broker) · Keycloak 26 + tema **Keycloakify** · Brevo (SMTP) · Mailpit (local) · Docker Compose.
 
-**Nuvem**: Oracle Cloud Always Free (VM ARM 4 OCPU / 24 GB, São Paulo ou Vinhedo, conta PAYG com alerta de US$ 1) · **Tailscale Funnel + nginx** (HTTPS em `https://<maquina>.<tailnet>.ts.net`, sem domínio próprio e sem portas abertas; decisão do usuário na fase 3) · Tailscale (admin/deploy) · GHCR · backup `pg_dump` criptografado → Object Storage. Web futuro: **Vercel Hobby**. Plano B do banco: Neon.
+**Nuvem/hospedagem**: **provisoriamente no computador do usuário** (decisão do usuário em 2026-12, KAN-39): o cadastro Oracle Free Tier foi recusado (no Brasil só aceita CNPJ e recusou). O compose de produção roda como projeto `bruzfin-prod` ao lado do dev (`bruzfin`), com proxy em 127.0.0.1:8380 e admin do Keycloak em 127.0.0.1:8480; o app só funciona com o computador ligado. Meta, se liberarem: Oracle Cloud Always Free (VM ARM 4 OCPU / 24 GB, São Paulo; só Free Tier, sem upgrade PAYG nem cobrança no CNPJ) — KAN-33 bloqueado. · **Tailscale Funnel + nginx** (HTTPS em `https://<maquina>.<tailnet>.ts.net`, sem domínio próprio e sem portas abertas) · Tailscale (admin/deploy) · GHCR · backup `pg_dump` criptografado com age → pasta em outro disco (agora) ou Object Storage (VM). Deploy automático a cada merge na `main` com rollback se os healthchecks falharem. Web futuro: **Vercel Hobby**. Plano B do banco: Neon.
 Descartados: Fly.io (sem free tier), Koyeb (pouca RAM/dorme), Supabase (pausa), Upstash Kafka (encerrado), QStash/CloudAMQP (não é Kafka), AWS (free tier temporário).
 
 ## Arquitetura
@@ -73,7 +73,7 @@ OAuth2 Authorization Code + PKCE (sem password grant, sem implicit) · access to
 Fonte: Claude Design, canvas "BruzFin — App e Web": https://claude.ai/artifact/6AkYkiPGgQi84XyDxnhqQE (ler com a ferramenta Artifact, não WebFetch). Telas do app: `App-Login`, `Main` (Início), `App-NovaCompra`, `App-EditarCompra`, `App-Contas`, `App-ContaForm`, `App-Cadastros`, `App-Categoria`, `App-Estabelecimento`, `App-Graficos`, `App-GraficoForm`, `App-Importar`, `App-Perfil`, `App-ExcluirConta`.
 Tokens (claro / escuro): surface-100 `#f7f8f6`/`#0f1513` · surface-000 `#ffffff`/`#171f1c` · border `#dfe4e0`/`#2a3531` · ink `#14201b`/`#eef2ef` · ink-muted `#55625c`/`#9aa8a1` · brand-600 `#0f7a5a`/`#3fbf8f` · on-brand `#ffffff`/`#0f1513` · brand-100 `#e3f2ec`/`#173a2e` · gold-500 `#c98a1b`/`#e0a43a` · on-gold `#14201b`/`#0f1513` · positive `#157347`/`#4cc38a` · negative `#b42318`/`#f2735f`.
 Fontes: Manrope (display, títulos, valores) e Inter (texto). Espaço 4/8/16/24 · raio 6/10/16 · toques ≥ 44px · valores com `tabular-nums` · entrada/saída sempre com sinal e seta (▲ +, ▼ −), nunca só cor.
-Acréscimos ao design: campo de visibilidade na conta e filtro "Lar · Só eu".
+Acréscimos ao design: campo de visibilidade na conta, filtro "Lar · Só eu" e **leitura offline** (cache criptografado no celular com aviso "Sem conexão · atualizado em…"; lançar offline fica para depois — KAN-40, fase 6).
 
 ## Fluxo de trabalho
 

@@ -186,7 +186,7 @@ services:
 
   proxy:
     <<: *defaults
-    image: nginx:1.29.3-alpine
+    image: nginx:1.31.0-alpine
     volumes:
       - ./nginx/bruzfin.conf:/etc/nginx/conf.d/default.conf:ro
     environment:

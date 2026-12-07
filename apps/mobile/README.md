@@ -102,6 +102,26 @@ calculado no `@bruzfin/core`). O "+" e o toque num card abrem o formulário (`/c
   `validateAccountForm` (core) mostra o erro no campo antes de ir à rede;
 - excluir pede confirmação. A lista de lançamentos de cada conta chega na fase 6.
 
+## Leitura offline
+
+Com o servidor fora do ar (sem internet ou o computador da produção desligado), o app mostra o que já tinha
+carregado, com o aviso **"Sem conexão · atualizado hoje às 15:42"**.
+
+- `infrastructure/offline/offlineFetch.ts`: o `fetch` do cliente da API guarda as respostas 200 das consultas
+  (`/me`, `/household`, `/accounts`, `/transactions`, `/summary`, `/categories`, `/merchants`, `/tags`) por usuário
+  e endereço. Sem resposta em 15 s, erro de rede ou 502/503/504 do proxy, devolve a última guardada e avisa o
+  `ConnectionMonitor` (core). Gravações nunca usam o cache: falham como antes.
+- `EncryptedResponseCache`: um arquivo por resposta em `<documentos do app>/offline-cache`, cifrado com
+  **AES-256-GCM** (`expo-crypto`), o endereço como dado autenticado e o nome do arquivo como SHA-256 do endereço.
+  A chave fica no SecureStore (Keystore). Nada em texto aberto, nada em log.
+- Sair, excluir a conta ou sessão expirada apaga os arquivos e a chave (`clearOfflineDataOnSessionEnd`).
+- Enquanto offline, o app testa o servidor a cada 20 s e ao voltar para o primeiro plano; quando ele responde, o
+  aviso some e as telas abertas recarregam.
+- Sem conexão, salvar e excluir ficam desabilitados com explicação (`PrimaryButton`, `DangerTextButton`, conta).
+  Lançar offline fica para depois.
+- A sessão não cai por falta de conexão: só quando o Keycloak recusa a renovação (`invalid_grant`).
+- E2E em `.maestro/offline.yaml` (modo avião).
+
 ## Início e lista do mês
 
 - **Início** (`HomeScreen`): mês com ‹ › (não passa do mês atual), filtro **Lar · Só eu**, saldo do mês com

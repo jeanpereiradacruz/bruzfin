@@ -11,6 +11,7 @@ import {
   CatalogService,
   type Category,
   type CategoryDraft,
+  ConnectionMonitor,
   domainError,
   err,
   type Household,
@@ -505,6 +506,8 @@ export const createFakeDependencies = (
     ),
   };
 
+  const connection = new ConnectionMonitor();
+
   const dependencies: AppDependencies = {
     sessionStore,
     signIn: { execute },
@@ -515,6 +518,7 @@ export const createFakeDependencies = (
     catalog: new CatalogService(catalogGateway),
     transactions: new TransactionService(transactionsGateway, () => isoDate(new Date())),
     summary: summaryGateway,
+    connection,
     bootstrap,
   };
   return {
@@ -539,5 +543,6 @@ export const createFakeDependencies = (
     transactionRows,
     transactionError,
     summaryGateway,
+    connection,
   };
 };

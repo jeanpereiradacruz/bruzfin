@@ -19,6 +19,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useDependencies } from '../../composition/AppProviders';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/icons';
+import { OfflineBanner } from '../components/OfflineBanner';
 import { useHousehold } from '../hooks/useHousehold';
 import { useSession } from '../hooks/useSession';
 
@@ -66,6 +67,7 @@ export function HouseholdScreen() {
           Lar
         </Text>
       </View>
+      <OfflineBanner />
 
       {state.status === 'loading' ? (
         <View style={styles.centered}>

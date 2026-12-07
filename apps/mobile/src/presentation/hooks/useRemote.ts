@@ -1,6 +1,8 @@
 import type { Result } from '@bruzfin/core';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+import { useDependencies } from '../../composition/AppProviders';
+import { onReconnect } from './useConnection';
 
 export type RemoteState<T, E> =
   | { readonly status: 'loading' }
@@ -15,6 +17,7 @@ export type RemoteState<T, E> =
 export function useRemote<T, E>(
   load: () => Promise<Result<T, E>>,
 ): { readonly state: RemoteState<T, E>; readonly reload: () => Promise<void> } {
+  const { connection } = useDependencies();
   const [state, setState] = useState<RemoteState<T, E>>({ status: 'loading' });
   const focused = useRef(false);
   const current = useRef(load);
@@ -41,10 +44,13 @@ export function useRemote<T, E>(
   const onFocus = useCallback(() => {
     focused.current = true;
     void reload();
+    // O servidor voltou: troca o que veio do cache pelo dado atual.
+    const stop = onReconnect(connection, () => void reload());
     return () => {
       focused.current = false;
+      stop();
     };
-  }, [reload, load]);
+  }, [reload, load, connection]);
   useFocusEffect(onFocus);
 
   return { state, reload };

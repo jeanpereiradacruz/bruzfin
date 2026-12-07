@@ -2,6 +2,7 @@ import type { CatalogError, Category, Merchant, Tag } from '@bruzfin/core';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useDependencies } from '../../composition/AppProviders';
+import { onReconnect } from './useConnection';
 
 export type Catalog = {
   readonly categories: readonly Category[];
@@ -22,7 +23,7 @@ export function useCatalog(): {
   readonly state: CatalogState;
   readonly reload: () => Promise<void>;
 } {
-  const { catalog: service } = useDependencies();
+  const { catalog: service, connection } = useDependencies();
   const [state, setState] = useState<CatalogState>({ status: 'loading' });
   const active = useRef(false);
   const loaded = useRef(false);
@@ -51,10 +52,13 @@ export function useCatalog(): {
     useCallback(() => {
       active.current = true;
       void reload();
+      // O servidor voltou: troca o que veio do cache pelo dado atual.
+      const stop = onReconnect(connection, () => void reload());
       return () => {
         active.current = false;
+        stop();
       };
-    }, [reload]),
+    }, [reload, connection]),
   );
 
   return { state, reload };

@@ -3,6 +3,7 @@ import {
   AccountService,
   AppLock,
   CatalogService,
+  ConnectionMonitor,
   HouseholdService,
   InMemorySessionStore,
   isoDate,
@@ -12,6 +13,7 @@ import {
   type SummaryGateway,
   TransactionService,
 } from '@bruzfin/core';
+import { AppState } from 'react-native';
 import { ApiAccountGateway } from '../infrastructure/api/ApiAccountGateway';
 import { ApiCatalogGateway } from '../infrastructure/api/ApiCatalogGateway';
 import { ApiCurrentUserGateway } from '../infrastructure/api/ApiCurrentUserGateway';
@@ -20,8 +22,14 @@ import { ApiSummaryGateway } from '../infrastructure/api/ApiSummaryGateway';
 import { ApiTransactionGateway } from '../infrastructure/api/ApiTransactionGateway';
 import { ExpoAuthSessionGateway } from '../infrastructure/auth/ExpoAuthSessionGateway';
 import { AUTH_REDIRECT_URI, readAppConfig } from '../infrastructure/config/env';
+import { clearOfflineDataOnSessionEnd } from '../infrastructure/offline/clearOnSessionEnd';
+import { EncryptedResponseCache } from '../infrastructure/offline/EncryptedResponseCache';
+import { expoCacheFilesDriver, expoCipherDriver } from '../infrastructure/offline/expoDrivers';
+import { createOfflineFetch, startReconnectProbe } from '../infrastructure/offline/offlineFetch';
 import { ExpoDeviceAuthenticator } from '../infrastructure/security/ExpoDeviceAuthenticator';
 import {
+  expoSecureStoreDriver,
+  SECURE_KEYS,
   SecureAppLockSettings,
   SecurePendingRevocationQueue,
   SecureTokenStorage,
@@ -64,6 +72,8 @@ export type AppDependencies = {
   readonly transactions: Pick<TransactionService, 'list' | 'get' | 'save' | 'remove'>;
   /** Resumo do mês da tela Início (Lar · Só eu). */
   readonly summary: SummaryGateway;
+  /** Conexão com o servidor: "Sem conexão · atualizado em…" e formulários bloqueados quando offline. */
+  readonly connection: Pick<ConnectionMonitor, 'state' | 'subscribe'>;
   /** Ao abrir o app: restaura a sessão do Keystore (renovando se venceu) e prepara o bloqueio. */
   readonly bootstrap: () => Promise<void>;
 };
@@ -89,15 +99,37 @@ export const createAppDependencies = (): AppDependencies => {
     () => sessionStore.current() !== null,
   );
 
-  // Sessão encerrada (sair ou expirada): nada a proteger até o próximo login.
+  // Leitura offline (KAN-40): respostas guardadas cifradas, por usuário.
+  const connection = new ConnectionMonitor();
+  const responseCache = new EncryptedResponseCache(
+    expoCipherDriver,
+    expoCacheFilesDriver(),
+    expoSecureStoreDriver,
+    SECURE_KEYS.offlineCacheKey,
+  );
+
+  // Sessão encerrada (sair, excluir a conta ou expirada): nada a proteger e nada guardado até o próximo login.
   sessionStore.subscribe(() => {
     if (sessionStore.current() === null) appLock.release();
   });
+  clearOfflineDataOnSessionEnd(sessionStore, connection, responseCache);
 
   configureApiClient({
     baseUrl: config.apiUrl,
     getAccessToken: () => sessionManager.getAccessToken(),
     onUnauthorized: (rejected) => sessionManager.handleUnauthorized(rejected),
+    fetch: createOfflineFetch({
+      fetch: (input, init) => fetch(input, init),
+      cache: responseCache,
+      monitor: connection,
+      userId: () => sessionStore.current()?.user.id,
+    }),
+  });
+
+  // Sem conexão: pergunta de tempos em tempos (e ao voltar para o app) se o servidor voltou.
+  const reconnect = startReconnectProbe(connection, () => fetch(`${config.apiUrl}/api/v1/about`));
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') void reconnect.checkNow();
   });
 
   return {
@@ -111,6 +143,7 @@ export const createAppDependencies = (): AppDependencies => {
     // "Hoje" é o dia no aparelho: é o que a pessoa vê no calendário.
     transactions: new TransactionService(new ApiTransactionGateway(), () => isoDate(new Date())),
     summary: new ApiSummaryGateway(),
+    connection,
     bootstrap: async () => {
       await sessionManager.restore();
       await appLock.initialize();

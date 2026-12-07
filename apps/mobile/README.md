@@ -102,6 +102,17 @@ calculado no `@bruzfin/core`). O "+" e o toque num card abrem o formulário (`/c
   `validateAccountForm` (core) mostra o erro no campo antes de ir à rede;
 - excluir pede confirmação. A lista de lançamentos de cada conta chega na fase 6.
 
+## Início e lista do mês
+
+- **Início** (`HomeScreen`): mês com ‹ › (não passa do mês atual), filtro **Lar · Só eu**, saldo do mês com
+  entradas ▲ e saídas ▼ (vindos de `GET /api/v1/summary`, sem "Não conta nos gastos"), aviso dentro do app para
+  categoria com 80% ou mais do limite, as 5 categorias com mais gasto e os 4 últimos lançamentos. "Só eu" usa o
+  `scope=MINE` da API e mostra só os lançamentos que o usuário fez.
+- **Aba Contas** (`MonthTransactions`): abaixo do carrossel, os lançamentos do mês agrupados por dia ("Hoje, 2
+  nov."), com filtro **Saídas · Entradas · Todas**, contagem e total. Tocar num lançamento abre a edição.
+- `useRemote` recarrega ao voltar para a tela (outro membro do lar pode ter lançado algo) e descarta respostas
+  atrasadas de um mês anterior. Valores sempre com sinal e seta, nunca só cor.
+
 ## Lançamentos
 
 O **+** da barra de abas abre `/nova-compra` (`TransactionFormScreen`); a mesma tela corrige um lançamento com

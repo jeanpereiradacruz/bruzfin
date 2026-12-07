@@ -62,6 +62,11 @@ export type {
   SessionUserUpdater,
 } from './application/household/ports';
 export type {
+  SummaryError,
+  SummaryErrorCode,
+  SummaryGateway,
+} from './application/insights/ports';
+export type {
   TransactionError,
   TransactionErrorCode,
   TransactionGateway,
@@ -149,6 +154,19 @@ export {
   normalizeInviteCode,
   validateHouseholdName,
 } from './domain/household/household';
+export {
+  type CategorySpending,
+  groupByDay,
+  inScope,
+  limitAlerts,
+  limitAlertText,
+  listTotals,
+  type MonthSummary,
+  SUMMARY_SCOPE_LABELS,
+  type SummaryScope,
+  spendingShare,
+  type TransactionDay,
+} from './domain/insights/summary';
 export {
   type Currency,
   type FormatOptions,

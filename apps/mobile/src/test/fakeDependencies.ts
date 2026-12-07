@@ -21,10 +21,13 @@ import {
   type Merchant,
   type MerchantDraft,
   Money,
+  type MonthSummary,
   ok,
   type Result,
   type Session,
   type SignInError,
+  type SummaryError,
+  type SummaryScope,
   type Tag,
   type Transaction,
   type TransactionDraft,
@@ -461,6 +464,47 @@ export const createFakeDependencies = (
     }),
   } satisfies TransactionGateway;
 
+  /** Resumo calculado dos lançamentos em memória, como a API faria (transferências fora). */
+  const summaryGateway = {
+    summary: jest.fn(
+      async (month: string, scope: SummaryScope): Promise<Result<MonthSummary, SummaryError>> => {
+        const rows = transactionRows.filter(
+          (t) => t.date.startsWith(month) && (scope === 'HOUSEHOLD' || t.createdByMe),
+        );
+        const kindOf = (id: string) => categoryRows.find((c) => c.id === id)?.kind;
+        let income = Money.zero();
+        let expense = Money.zero();
+        const spent = new Map<string, Money>();
+        for (const t of rows) {
+          const kind = kindOf(t.categoryId);
+          if (t.direction === 'IN' && kind === 'INCOME') income = income.add(t.amount);
+          if (t.direction === 'OUT' && kind === 'EXPENSE') {
+            expense = expense.add(t.amount);
+            spent.set(t.categoryId, (spent.get(t.categoryId) ?? Money.zero()).add(t.amount));
+          }
+        }
+        const categories = [...spent.entries()]
+          .map(([id, value]) => {
+            const c = categoryRows.find((row) => row.id === id);
+            const limit = c?.monthlyLimit ?? null;
+            const percent = limit ? Math.floor((value.cents * 100) / limit.cents) : null;
+            return {
+              categoryId: id,
+              name: c?.name ?? id,
+              icon: c?.icon ?? 'OTHER',
+              spent: value,
+              monthlyLimit: limit,
+              limitPercent: percent,
+              nearLimit: percent !== null && percent >= 80,
+              overLimit: limit !== null && value.greaterThan(limit),
+            };
+          })
+          .sort((a, b) => b.spent.cents - a.spent.cents);
+        return ok({ month, scope, income, expense, balance: income.subtract(expense), categories });
+      },
+    ),
+  };
+
   const dependencies: AppDependencies = {
     sessionStore,
     signIn: { execute },
@@ -470,6 +514,7 @@ export const createFakeDependencies = (
     accounts: new AccountService(accountsGateway),
     catalog: new CatalogService(catalogGateway),
     transactions: new TransactionService(transactionsGateway, () => isoDate(new Date())),
+    summary: summaryGateway,
     bootstrap,
   };
   return {
@@ -493,5 +538,6 @@ export const createFakeDependencies = (
     transactionsGateway,
     transactionRows,
     transactionError,
+    summaryGateway,
   };
 };

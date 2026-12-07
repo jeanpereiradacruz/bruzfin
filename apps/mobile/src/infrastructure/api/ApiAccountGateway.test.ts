@@ -85,6 +85,21 @@ describe('ApiAccountGateway', () => {
     });
   });
 
+  it('aceita os campos que não valem para o tipo vindo como null, como a API manda', async () => {
+    respond(200, [
+      { ...checking, creditLimit: null, closingDay: null, dueDay: null, paymentAccountId: null },
+      { ...card, currentBalance: null },
+    ]);
+
+    const result = await gateway.list();
+
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.value[0]?.balance).toEqual(Money.fromCents(542018));
+    expect(result.ok && result.value[0]?.card).toBeNull();
+    expect(result.ok && result.value[1]?.balance).toBeNull();
+    expect(result.ok && result.value[1]?.card?.closingDay).toBe(10);
+  });
+
   it('cria conta enviando o saldo como texto decimal, sem campos de cartão', async () => {
     const fetchMock = respond(201, checking);
 

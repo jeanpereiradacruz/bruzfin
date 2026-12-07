@@ -69,14 +69,18 @@ const toError = (response: ApiResult): Result<never, AccountError> => {
   return failure(API_CODES[apiCode] ?? 'account.unavailable');
 };
 
-/** Valor decimal da API ("1234.56") em centavos, sem float. */
-const money = (value: string | undefined): Money | null => {
-  if (value === undefined) return null;
+/** Valor decimal da API ("1234.56") em centavos, sem float. Campo ausente ou `null` vira `null`. */
+const money = (value: string | null | undefined): Money | null => {
+  if (value === undefined || value === null) return null;
   const parsed = Money.fromDecimalString(value);
   if (!parsed.ok) throw new Error('Valor inválido na resposta da API');
   return parsed.value;
 };
 
+/**
+ * A API manda `null` nos campos que não valem para o tipo (ex.: `creditLimit` numa conta corrente);
+ * o tipo gerado pelo orval só prevê o campo ausente, então os dois casos são tratados.
+ */
 export const toAccount = (dto: AccountDto): Account => {
   const creditLimit = money(dto.creditLimit);
   return {
@@ -90,9 +94,9 @@ export const toAccount = (dto: AccountDto): Account => {
     card:
       dto.type === 'CREDIT_CARD' &&
       creditLimit &&
-      dto.closingDay !== undefined &&
-      dto.dueDay !== undefined &&
-      dto.paymentAccountId !== undefined
+      dto.closingDay != null &&
+      dto.dueDay != null &&
+      dto.paymentAccountId != null
         ? {
             creditLimit,
             closingDay: dto.closingDay,

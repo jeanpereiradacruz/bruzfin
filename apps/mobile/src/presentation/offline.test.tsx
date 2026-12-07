@@ -57,6 +57,20 @@ describe('leitura offline', () => {
     expect(mockFake.summaryGateway.summary.mock.calls.length).toBeGreaterThan(calls);
   });
 
+  it('sem conexão, o + da barra fica desabilitado', async () => {
+    await renderRouter('./src/app', { initialUrl: '/' });
+    await screen.findByTestId('transaction-tx-bread');
+    expect(screen.getByTestId('tab-nova-compra')).toBeEnabled();
+
+    await act(async () => mockFake.connection.unreachable(null));
+    expect(screen.getByTestId('tab-nova-compra')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('tab-nova-compra'));
+    expect(screen.queryByText('Nova compra')).toBeNull();
+
+    await act(async () => mockFake.connection.reachable());
+    expect(screen.getByTestId('tab-nova-compra')).toBeEnabled();
+  });
+
   it('sem conexão, lançar e excluir ficam desabilitados com explicação', async () => {
     await renderRouter('./src/app', { initialUrl: '/nova-compra?id=tx-bread' });
     expect(await screen.findByText('Editar compra')).toBeOnTheScreen();

@@ -17,13 +17,15 @@ type TabBarProps = {
   readonly activeKey: TabKey;
   readonly onSelect: (key: TabKey) => void;
   readonly onCreate: () => void;
+  /** Sem conexão com o servidor: lançar fica para quando ele voltar (o aviso no topo explica). */
+  readonly createDisabled?: boolean;
 };
 
 /**
  * Barra de navegação inferior do design "App · Início":
  * quatro abas e o botão central verde de nova compra.
  */
-export function TabBar({ activeKey, onSelect, onCreate }: TabBarProps) {
+export function TabBar({ activeKey, onSelect, onCreate, createDisabled = false }: TabBarProps) {
   const { theme } = useUnistyles();
   const [first, second, third, fourth] = tabItems;
 
@@ -57,8 +59,15 @@ export function TabBar({ activeKey, onSelect, onCreate }: TabBarProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Nova compra"
+          accessibilityHint={createDisabled ? 'Sem conexão com o servidor' : undefined}
+          accessibilityState={{ disabled: createDisabled }}
+          disabled={createDisabled}
           onPress={onCreate}
-          style={({ pressed }) => [styles.createButton, pressed && styles.createButtonPressed]}
+          style={({ pressed }) => [
+            styles.createButton,
+            (pressed || createDisabled) && styles.createButtonPressed,
+            createDisabled && styles.createButtonDisabled,
+          ]}
           testID="tab-nova-compra"
         >
           <Icon name="plus" color={theme.colors.onBrand} size={24} strokeWidth={2} />
@@ -71,6 +80,9 @@ export function TabBar({ activeKey, onSelect, onCreate }: TabBarProps) {
 }
 
 const styles = StyleSheet.create((theme, rt) => ({
+  createButtonDisabled: {
+    opacity: 0.4,
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

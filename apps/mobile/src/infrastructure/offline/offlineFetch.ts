@@ -1,5 +1,5 @@
 import type { ConnectionMonitor } from '@bruzfin/core';
-import type { ResponseCache } from './EncryptedResponseCache';
+import type { CacheEntry, ResponseCache } from './EncryptedResponseCache';
 
 /** O que a leitura offline guarda: o que o Início, as Contas e os Cadastros mostram. */
 const CACHEABLE =
@@ -7,6 +7,8 @@ const CACHEABLE =
 /** Proxy (nginx / Tailscale Funnel) respondeu, mas sem a API atrás: conta como servidor fora do ar. */
 const UNREACHABLE = new Set([502, 503, 504]);
 export const OFFLINE_HEADER = 'X-Bruzfin-Offline';
+/** Sem resposta neste tempo, o servidor conta como fora do ar. */
+export const OFFLINE_TIMEOUT_MS = 10_000;
 
 export type OfflineFetchOptions = {
   readonly fetch: typeof fetch;
@@ -33,7 +35,7 @@ export const createOfflineFetch = ({
   monitor,
   userId,
   now = Date.now,
-  timeoutMs = 15_000,
+  timeoutMs = OFFLINE_TIMEOUT_MS,
 }: OfflineFetchOptions): typeof fetch => {
   return async (input, init) => {
     const method = (
@@ -43,19 +45,28 @@ export const createOfflineFetch = ({
     const user = userId();
     const key = method === 'GET' && user && CACHEABLE.test(path) ? `${user}:${path}` : null;
 
+    const cached = (entry: CacheEntry): Response => {
+      monitor.unreachable(entry.savedAt);
+      return new Response(entry.body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', [OFFLINE_HEADER]: String(entry.savedAt) },
+      });
+    };
+
     const fallback = async (failure: () => Response | never): Promise<Response> => {
       const entry = key ? await cache.read(key) : null;
       // Saiu da conta enquanto lia: não mostra dado de outra sessão.
-      if (entry && userId() === user) {
-        monitor.unreachable(entry.savedAt);
-        return new Response(entry.body, {
-          status: 200,
-          headers: { 'Content-Type': 'application/json', [OFFLINE_HEADER]: String(entry.savedAt) },
-        });
-      }
+      if (entry && userId() === user) return cached(entry);
       monitor.unreachable(null);
       return failure();
     };
+
+    // Já offline: responde na hora com o que está guardado, sem esperar a rede (um servidor que caiu pode levar
+    // um minuto para recusar). Quem descobre que ele voltou é a sondagem (`startReconnectProbe`).
+    if (key && !monitor.state().online) {
+      const entry = await cache.read(key);
+      if (entry && userId() === user) return cached(entry);
+    }
 
     let response: Response;
     const controller = init?.signal ? null : new AbortController();
@@ -88,8 +99,9 @@ export const createOfflineFetch = ({
  */
 export const startReconnectProbe = (
   monitor: ConnectionMonitor,
-  probe: () => Promise<Response>,
+  probe: (signal: AbortSignal) => Promise<Response>,
   intervalMs = 20_000,
+  timeoutMs = OFFLINE_TIMEOUT_MS,
 ): { readonly checkNow: () => Promise<void>; readonly stop: () => void } => {
   let timer: ReturnType<typeof setInterval> | null = null;
   let checking = false;
@@ -97,12 +109,16 @@ export const startReconnectProbe = (
   const checkNow = async () => {
     if (monitor.state().online || checking) return;
     checking = true;
+    // Sondagem presa (servidor que não responde) não pode travar as próximas.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await probe();
+      const response = await probe(controller.signal);
       if (!UNREACHABLE.has(response.status)) monitor.reachable();
     } catch {
       // continua offline
     } finally {
+      clearTimeout(timer);
       checking = false;
     }
   };

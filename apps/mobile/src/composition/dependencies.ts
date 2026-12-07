@@ -127,7 +127,9 @@ export const createAppDependencies = (): AppDependencies => {
   });
 
   // Sem conexão: pergunta de tempos em tempos (e ao voltar para o app) se o servidor voltou.
-  const reconnect = startReconnectProbe(connection, () => fetch(`${config.apiUrl}/api/v1/about`));
+  const reconnect = startReconnectProbe(connection, (signal) =>
+    fetch(`${config.apiUrl}/api/v1/about`, { signal }),
+  );
   AppState.addEventListener('change', (state) => {
     if (state === 'active') void reconnect.checkNow();
   });

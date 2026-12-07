@@ -89,6 +89,22 @@ describe('createOfflineFetch', () => {
     expect(monitor.state()).toEqual({ online: true });
   });
 
+  it('já offline, responde do cache na hora, sem esperar a rede; sem cache, tenta a rede', async () => {
+    const { base, entries, monitor, offlineFetch } = setup();
+    entries.set('user-1:/api/v1/accounts', { body: '[{"id":"a"}]', savedAt: 700 });
+    monitor.unreachable(900);
+
+    const response = await offlineFetch(`${API}/api/v1/accounts`);
+    expect(await response.json()).toEqual([{ id: 'a' }]);
+    expect(base).not.toHaveBeenCalled();
+    expect(monitor.state()).toEqual({ online: false, updatedAt: 700 });
+
+    base.mockResolvedValueOnce(json(200, []));
+    await offlineFetch(`${API}/api/v1/tags`);
+    expect(base).toHaveBeenCalledTimes(1);
+    expect(monitor.state().online).toBe(true);
+  });
+
   it('gravação sem servidor falha normalmente', async () => {
     const { base, monitor, offlineFetch } = setup();
     base.mockRejectedValueOnce(new TypeError('Network request failed'));
@@ -139,12 +155,41 @@ describe('createOfflineFetch', () => {
 });
 
 describe('startReconnectProbe', () => {
+  it('sondagem que não responde é cancelada e não trava as próximas', async () => {
+    jest.useFakeTimers();
+    try {
+      const monitor = new ConnectionMonitor();
+      const probe = jest
+        .fn<Promise<Response>, [AbortSignal]>()
+        .mockImplementationOnce(
+          (signal) =>
+            new Promise((_resolve, reject) => {
+              signal.addEventListener('abort', () => reject(new Error('aborted')));
+            }),
+        )
+        .mockResolvedValueOnce(json(200, {}));
+      const handle = startReconnectProbe(monitor, probe, 60_000, 1_000);
+      monitor.unreachable(null);
+
+      const first = handle.checkNow();
+      jest.advanceTimersByTime(1_000);
+      await first;
+      expect(monitor.state().online).toBe(false);
+
+      await handle.checkNow();
+      expect(monitor.state().online).toBe(true);
+      handle.stop();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('enquanto offline, pergunta ao servidor; qualquer resposta da API volta ao normal', async () => {
     jest.useFakeTimers();
     try {
       const monitor = new ConnectionMonitor();
       const probe = jest
-        .fn<Promise<Response>, []>()
+        .fn<Promise<Response>, [AbortSignal]>()
         .mockRejectedValueOnce(new Error('offline'))
         .mockResolvedValueOnce(json(503, {}))
         .mockResolvedValueOnce(json(401, {}));

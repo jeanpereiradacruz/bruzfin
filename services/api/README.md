@@ -26,6 +26,7 @@ O módulo `about` (`GET /api/v1/about`) é o exemplo de referência. Módulos at
 |---|---|
 | `identity` | usuário da API, criado no primeiro acesso a partir do token (`GET /api/v1/me`); publica `UserProvisioned` e preenche o escopo de acesso de cada requisição |
 | `household` | lar (monitoramento de conta compartilhado): lar automático, membros, convites (`/api/v1/household`) |
+| `accounts` | contas e cartões do lar, Compartilhada ou Só minha (`/api/v1/accounts`); implementa `HouseholdDataProbe` |
 | `about` | nome e versão da API |
 | `platform` | técnico, sem regra de negócio: segurança (Resource Server), rate limit, OpenAPI, health check do Kafka, transações com Row-Level Security |
 | `shared` | núcleo compartilhado (aberto): `UuidV7`, escopo de acesso (`AccessScope`) |
@@ -53,12 +54,29 @@ A identidade não conhece o módulo do lar.
   senão o aceite é recusado. 5 códigos errados em 15 minutos bloqueiam o usuário por esse tempo
   (contador no Valkey; sem Valkey o aceite falha).
 - Erros do lar vêm em Problem Details com `code` estável (`household.invite-expired`, ...).
-- **RLS**: `household`, `household_member` e `household_invite` têm `FORCE ROW LEVEL SECURITY`.
+- **RLS**: `household`, `household_member`, `household_invite` e `account` têm `FORCE ROW LEVEL SECURITY`.
   Cada transação informa `app.user_id` e `app.household_id` com `SET LOCAL`: o
   `RowLevelSecurityTransactionManager` faz isso a partir do `AccessScopeHolder` (preenchido depois
   da autenticação), e os casos de uso do lar também o fazem pela porta `DataScope`. Sem escopo,
   nenhuma linha dessas tabelas aparece. A API precisa conectar com um usuário **sem superusuário**
   (superusuário ignora a RLS); os testes de integração usam um assim.
+
+## Contas e cartões
+
+- Tipos: conta corrente, poupança, dinheiro (com **saldo atual**) e cartão de crédito (limite, dia de
+  fechamento, dia de vencimento e conta que paga a fatura). Conta não vira cartão nem o contrário.
+- **Visibilidade**: `SHARED` (todos do lar veem e editam) ou `PRIVATE` (só o dono). Só o dono troca a
+  visibilidade. A regra `household_id = meu lar AND (visibility = 'SHARED' OR owner_id = eu)` está no
+  SQL do `JdbcAccountRepository` e na política de RLS da tabela `account` (migração V4).
+- Quem vê o cartão precisa ver a conta que paga a fatura: cartão compartilhado só é pago por conta
+  compartilhada, e conta privada só paga cartão privado do mesmo dono. O cartão guarda uma cópia da
+  visibilidade e do dono da conta pagadora, presa por chave estrangeira com `ON UPDATE CASCADE`; como
+  chaves estrangeiras ignoram a RLS, a restrição `account_payment_visible_ck` recusa até a mudança feita
+  por quem não enxerga o cartão (cartão "Só minha" de outro membro). Conta que paga cartão não é excluída.
+- Valores em reais como texto decimal na API (`"5420.18"`), `NUMERIC(19,2)`/`BigDecimal` no banco e
+  no domínio; até 50 contas e cartões visíveis por usuário. Erros com `code` estável (`account.pays-a-card`, ...).
+- O DETAIL de uma restrição violada traz a linha inteira: fica fora das exceções
+  (`logServerErrorDetail=false` no driver) e do log do PostgreSQL (`log_error_verbosity=terse` no compose).
 
 ## Regras verificadas no build
 
@@ -88,6 +106,9 @@ A identidade não conhece o módulo do lar.
 | `PATCH /api/v1/household` | troca o nome do lar |
 | `POST /api/v1/household/invites` | gera um código de convite (201) |
 | `POST /api/v1/household/invites/accept` | entra no lar do código |
+| `GET /api/v1/accounts` | contas e cartões que o usuário vê, na ordem de criação |
+| `POST /api/v1/accounts` | cria conta ou cartão (201 com `Location`) |
+| `GET/PUT/DELETE /api/v1/accounts/{id}` | lê, altera ou exclui (204); a privada de outro membro responde 404 |
 | `GET /api/v1/about` | nome e versão da API |
 | `GET /actuator/health` | health check (com probes `liveness`/`readiness`); no profile `local` mostra `db`, `redis` (Valkey) e `kafka` |
 | `GET /v3/api-docs` | contrato OpenAPI (usado pelo orval para gerar o cliente do app); sem token só no profile `local` |

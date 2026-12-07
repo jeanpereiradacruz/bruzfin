@@ -11,6 +11,9 @@
     "bearer" : [ ]
   } ],
   "tags" : [ {
+    "name" : "Contas",
+    "description" : "Contas e cartões do lar, compartilhados ou só do usuário"
+  }, {
     "name" : "Lar",
     "description" : "Lar do usuário, membros e convites"
   }, {
@@ -21,24 +24,43 @@
     "description" : "Usuário autenticado"
   } ],
   "paths" : {
-    "/api/v1/household/invites" : {
-      "post" : {
-        "tags" : [ "Lar" ],
-        "summary" : "Gera um código de convite (48 horas, uso único); o código anterior ainda não usado deixa de valer",
-        "operationId" : "createHouseholdInvite",
+    "/api/v1/accounts/{id}" : {
+      "get" : {
+        "tags" : [ "Contas" ],
+        "summary" : "Uma conta ou cartão",
+        "operationId" : "getAccount",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
         "responses" : {
-          "201" : {
-            "description" : "Código gerado; só aparece nesta resposta",
+          "200" : {
+            "description" : "Conta ou cartão",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/HouseholdInvite"
+                  "$ref" : "#/components/schemas/Account"
                 }
               }
             }
           },
-          "409" : {
-            "description" : "Lar automático ainda em preparação",
+          "404" : {
+            "description" : "Não existe ou é \"Só minha\" de outra pessoa (account.not-found)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -66,9 +88,223 @@
                 }
               }
             }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Contas" ],
+        "summary" : "Altera uma conta ou um cartão",
+        "operationId" : "updateAccount",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Alterada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Campos inválidos ou conta pagadora inválida",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Não encontrada",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conta virando cartão ou conta que paga cartão de outra pessoa ficando privada",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "401" : {
             "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Contas" ],
+        "summary" : "Exclui uma conta ou um cartão",
+        "operationId" : "deleteAccount",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Excluída"
+          },
+          "404" : {
+            "description" : "Não encontrada",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "A conta paga a fatura de um cartão (account.pays-a-card)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/household/invites" : {
+      "post" : {
+        "tags" : [ "Lar" ],
+        "summary" : "Gera um código de convite (48 horas, uso único); o código anterior ainda não usado deixa de valer",
+        "operationId" : "createHouseholdInvite",
+        "responses" : {
+          "201" : {
+            "description" : "Código gerado; só aparece nesta resposta",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HouseholdInvite"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Lar automático ainda em preparação",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -156,6 +392,16 @@
               }
             }
           },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "403" : {
             "description" : "Email não confirmado ou acesso negado",
             "content" : {
@@ -175,9 +421,138 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts" : {
+      "get" : {
+        "tags" : [ "Contas" ],
+        "summary" : "Contas e cartões que o usuário vê, na ordem de criação",
+        "operationId" : "listAccounts",
+        "responses" : {
+          "200" : {
+            "description" : "Compartilhadas do lar e as do próprio usuário",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Account"
+                  }
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Lar ainda em preparação (account.household-not-ready)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "401" : {
             "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Contas" ],
+        "summary" : "Cria uma conta ou um cartão; o usuário vira o dono",
+        "operationId" : "createAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Criada",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Campos inválidos ou conta pagadora inválida",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Limite de contas atingido ou lar em preparação",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -215,6 +590,16 @@
               }
             }
           },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "403" : {
             "description" : "Email não confirmado ou acesso negado",
             "content" : {
@@ -227,16 +612,6 @@
           },
           "429" : {
             "description" : "Muitas requisições; veja o cabeçalho Retry-After",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -292,6 +667,16 @@
               }
             }
           },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "403" : {
             "description" : "Email não confirmado ou acesso negado",
             "content" : {
@@ -304,16 +689,6 @@
           },
           "429" : {
             "description" : "Muitas requisições; veja o cabeçalho Retry-After",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -341,6 +716,16 @@
               }
             }
           },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "403" : {
             "description" : "Email não confirmado ou acesso negado",
             "content" : {
@@ -353,16 +738,6 @@
           },
           "429" : {
             "description" : "Muitas requisições; veja o cabeçalho Retry-After",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -390,6 +765,16 @@
               }
             }
           },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "403" : {
             "description" : "Email não confirmado ou acesso negado",
             "content" : {
@@ -409,16 +794,6 @@
                 }
               }
             }
-          },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Problem"
-                }
-              }
-            }
           }
         }
       }
@@ -426,6 +801,115 @@
   },
   "components" : {
     "schemas" : {
+      "AccountRequest" : {
+        "type" : "object",
+        "description" : "Conta (saldo atual) ou cartão (limite, dias e conta que paga a fatura)",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CHECKING", "SAVINGS", "CASH", "CREDIT_CARD" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "SHARED", "PRIVATE" ]
+          },
+          "includeInTotal" : {
+            "type" : "boolean",
+            "description" : "Somar no saldo da tela Início"
+          },
+          "currentBalance" : {
+            "type" : "string",
+            "description" : "Saldo atual da conta (obrigatório fora do cartão)",
+            "example" : "5420.18",
+            "pattern" : "^-?\\d{1,12}(\\.\\d{1,2})?$"
+          },
+          "creditLimit" : {
+            "type" : "string",
+            "description" : "Limite do cartão",
+            "example" : "5000.00",
+            "pattern" : "^\\d{1,12}(\\.\\d{1,2})?$"
+          },
+          "closingDay" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Dia de fechamento da fatura",
+            "maximum" : 31,
+            "minimum" : 1
+          },
+          "dueDay" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Dia de vencimento da fatura",
+            "maximum" : 31,
+            "minimum" : 1
+          },
+          "paymentAccountId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Conta que paga a fatura do cartão"
+          }
+        },
+        "required" : [ "includeInTotal", "name", "type", "visibility" ]
+      },
+      "Account" : {
+        "type" : "object",
+        "description" : "Conta ou cartão. Valores em reais como texto decimal (\"1234.56\")",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CHECKING", "SAVINGS", "CASH", "CREDIT_CARD" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "SHARED", "PRIVATE" ]
+          },
+          "ownedByMe" : {
+            "type" : "boolean",
+            "description" : "O usuário é o dono: só ele pode mudar a visibilidade"
+          },
+          "includeInTotal" : {
+            "type" : "boolean"
+          },
+          "currentBalance" : {
+            "type" : "string",
+            "description" : "Saldo atual (só conta)",
+            "example" : "5420.18"
+          },
+          "creditLimit" : {
+            "type" : "string",
+            "description" : "Limite (só cartão)",
+            "example" : "5000.00"
+          },
+          "closingDay" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Dia de fechamento (só cartão)"
+          },
+          "dueDay" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Dia de vencimento (só cartão)"
+          },
+          "paymentAccountId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Conta que paga a fatura (só cartão)"
+          }
+        },
+        "required" : [ "id", "includeInTotal", "name", "ownedByMe", "type", "visibility" ]
+      },
       "HouseholdInvite" : {
         "type" : "object",
         "description" : "Código de convite recém-gerado; não é possível vê-lo de novo",
@@ -570,6 +1054,10 @@
         "type" : "object",
         "description" : "Erro no formato Problem Details (RFC 9457)",
         "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "Código estável do erro de negócio, quando houver (ex.: household.invite-expired)"
+          },
           "title" : {
             "type" : "string"
           },
@@ -585,10 +1073,6 @@
           "status" : {
             "type" : "integer",
             "format" : "int32"
-          },
-          "code" : {
-            "type" : "string",
-            "description" : "Código estável do erro de negócio, quando houver (ex.: household.invite-expired)"
           }
         },
         "required" : [ "status", "title" ]

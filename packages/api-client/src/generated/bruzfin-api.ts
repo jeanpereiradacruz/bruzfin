@@ -5,6 +5,104 @@
  * OpenAPI spec version: v1
  */
 import { bruzfinFetch } from '../http';
+export type AccountRequestType = typeof AccountRequestType[keyof typeof AccountRequestType];
+
+
+export const AccountRequestType = {
+  CHECKING: 'CHECKING',
+  SAVINGS: 'SAVINGS',
+  CASH: 'CASH',
+  CREDIT_CARD: 'CREDIT_CARD',
+} as const;
+
+export type AccountRequestVisibility = typeof AccountRequestVisibility[keyof typeof AccountRequestVisibility];
+
+
+export const AccountRequestVisibility = {
+  SHARED: 'SHARED',
+  PRIVATE: 'PRIVATE',
+} as const;
+
+/**
+ * Conta (saldo atual) ou cartão (limite, dias e conta que paga a fatura)
+ */
+export interface AccountRequest {
+  type: AccountRequestType;
+  /**
+     * @minLength 0
+     * @maxLength 40
+     */
+  name: string;
+  visibility: AccountRequestVisibility;
+  /** Somar no saldo da tela Início */
+  includeInTotal: boolean;
+  /**
+     * Saldo atual da conta (obrigatório fora do cartão)
+     * @pattern ^-?\d{1,12}(\.\d{1,2})?$
+     */
+  currentBalance?: string;
+  /**
+     * Limite do cartão
+     * @pattern ^\d{1,12}(\.\d{1,2})?$
+     */
+  creditLimit?: string;
+  /**
+     * Dia de fechamento da fatura
+     * @minimum 1
+     * @maximum 31
+     */
+  closingDay?: number;
+  /**
+     * Dia de vencimento da fatura
+     * @minimum 1
+     * @maximum 31
+     */
+  dueDay?: number;
+  /** Conta que paga a fatura do cartão */
+  paymentAccountId?: string;
+}
+
+export type AccountType = typeof AccountType[keyof typeof AccountType];
+
+
+export const AccountType = {
+  CHECKING: 'CHECKING',
+  SAVINGS: 'SAVINGS',
+  CASH: 'CASH',
+  CREDIT_CARD: 'CREDIT_CARD',
+} as const;
+
+export type AccountVisibility = typeof AccountVisibility[keyof typeof AccountVisibility];
+
+
+export const AccountVisibility = {
+  SHARED: 'SHARED',
+  PRIVATE: 'PRIVATE',
+} as const;
+
+/**
+ * Conta ou cartão. Valores em reais como texto decimal ("1234.56")
+ */
+export interface Account {
+  id: string;
+  type: AccountType;
+  name: string;
+  visibility: AccountVisibility;
+  /** O usuário é o dono: só ele pode mudar a visibilidade */
+  ownedByMe: boolean;
+  includeInTotal: boolean;
+  /** Saldo atual (só conta) */
+  currentBalance?: string;
+  /** Limite (só cartão) */
+  creditLimit?: string;
+  /** Dia de fechamento (só cartão) */
+  closingDay?: number;
+  /** Dia de vencimento (só cartão) */
+  dueDay?: number;
+  /** Conta que paga a fatura (só cartão) */
+  paymentAccountId?: string;
+}
+
 /**
  * Código de convite recém-gerado; não é possível vê-lo de novo
  */
@@ -111,14 +209,218 @@ export interface About {
  * Erro no formato Problem Details (RFC 9457)
  */
 export interface Problem {
+  /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
+  code?: string;
   title: string;
   instance?: string;
   detail?: string;
   type?: string;
   status: number;
-  /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
-  code?: string;
 }
+
+export type getAccountResponse200 = {
+  data: Account
+  status: 200
+}
+
+export type getAccountResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getAccountResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type getAccountResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getAccountResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type getAccountResponseSuccess = (getAccountResponse200) & {
+  headers: Headers;
+};
+export type getAccountResponseError = (getAccountResponse401 | getAccountResponse403 | getAccountResponse404 | getAccountResponse429) & {
+  headers: Headers;
+};
+
+export type getAccountResponse = (getAccountResponseSuccess | getAccountResponseError)
+
+export const getGetAccountUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${id}`
+}
+
+/**
+ * @summary Uma conta ou cartão
+ */
+export const getAccount = async (id: string, options?: Parameters<typeof bruzfinFetch>[1]): Promise<getAccountResponse> => {
+
+  return bruzfinFetch<getAccountResponse>(getGetAccountUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type updateAccountResponse200 = {
+  data: Account
+  status: 200
+}
+
+export type updateAccountResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type updateAccountResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type updateAccountResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type updateAccountResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type updateAccountResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type updateAccountResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type updateAccountResponseSuccess = (updateAccountResponse200) & {
+  headers: Headers;
+};
+export type updateAccountResponseError = (updateAccountResponse400 | updateAccountResponse401 | updateAccountResponse403 | updateAccountResponse404 | updateAccountResponse409 | updateAccountResponse429) & {
+  headers: Headers;
+};
+
+export type updateAccountResponse = (updateAccountResponseSuccess | updateAccountResponseError)
+
+export const getUpdateAccountUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${id}`
+}
+
+/**
+ * @summary Altera uma conta ou um cartão
+ */
+export const updateAccount = async (id: string,
+    accountRequest: AccountRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<updateAccountResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<updateAccountResponse>(getUpdateAccountUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accountRequest)
+  }
+);}
+
+
+
+export type deleteAccountResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteAccountResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type deleteAccountResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type deleteAccountResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type deleteAccountResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type deleteAccountResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type deleteAccountResponseSuccess = (deleteAccountResponse204) & {
+  headers: Headers;
+};
+export type deleteAccountResponseError = (deleteAccountResponse401 | deleteAccountResponse403 | deleteAccountResponse404 | deleteAccountResponse409 | deleteAccountResponse429) & {
+  headers: Headers;
+};
+
+export type deleteAccountResponse = (deleteAccountResponseSuccess | deleteAccountResponseError)
+
+export const getDeleteAccountUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/accounts/${id}`
+}
+
+/**
+ * @summary Exclui uma conta ou um cartão
+ */
+export const deleteAccount = async (id: string, options?: Parameters<typeof bruzfinFetch>[1]): Promise<deleteAccountResponse> => {
+
+  return bruzfinFetch<deleteAccountResponse>(getDeleteAccountUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
 
 export type createHouseholdInviteResponse201 = {
   data: HouseholdInvite
@@ -265,6 +567,141 @@ return bruzfinFetch<acceptHouseholdInviteResponse>(getAcceptHouseholdInviteUrl()
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(acceptHouseholdInviteRequest)
+  }
+);}
+
+
+
+export type listAccountsResponse200 = {
+  data: Account[]
+  status: 200
+}
+
+export type listAccountsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type listAccountsResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type listAccountsResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type listAccountsResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type listAccountsResponseSuccess = (listAccountsResponse200) & {
+  headers: Headers;
+};
+export type listAccountsResponseError = (listAccountsResponse401 | listAccountsResponse403 | listAccountsResponse409 | listAccountsResponse429) & {
+  headers: Headers;
+};
+
+export type listAccountsResponse = (listAccountsResponseSuccess | listAccountsResponseError)
+
+export const getListAccountsUrl = () => {
+
+
+
+
+  return `/api/v1/accounts`
+}
+
+/**
+ * @summary Contas e cartões que o usuário vê, na ordem de criação
+ */
+export const listAccounts = async ( options?: Parameters<typeof bruzfinFetch>[1]): Promise<listAccountsResponse> => {
+
+  return bruzfinFetch<listAccountsResponse>(getListAccountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type createAccountResponse201 = {
+  data: Account
+  status: 201
+}
+
+export type createAccountResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type createAccountResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type createAccountResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type createAccountResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type createAccountResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type createAccountResponseSuccess = (createAccountResponse201) & {
+  headers: Headers;
+};
+export type createAccountResponseError = (createAccountResponse400 | createAccountResponse401 | createAccountResponse403 | createAccountResponse409 | createAccountResponse429) & {
+  headers: Headers;
+};
+
+export type createAccountResponse = (createAccountResponseSuccess | createAccountResponseError)
+
+export const getCreateAccountUrl = () => {
+
+
+
+
+  return `/api/v1/accounts`
+}
+
+/**
+ * @summary Cria uma conta ou um cartão; o usuário vira o dono
+ */
+export const createAccount = async (accountRequest: AccountRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<createAccountResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<createAccountResponse>(getCreateAccountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accountRequest)
   }
 );}
 

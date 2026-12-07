@@ -42,6 +42,18 @@ export {
   type SignInErrorCode,
   type SignInInput,
 } from './application/auth/sign-in';
+export {
+  type CatalogFormError,
+  CatalogService,
+  type CategorySaveError,
+  type MerchantSaveError,
+  type TagSaveError,
+} from './application/catalog/catalog-service';
+export type {
+  CatalogError,
+  CatalogErrorCode,
+  CatalogGateway,
+} from './application/catalog/ports';
 export { HouseholdService } from './application/household/household-service';
 export type {
   HouseholdError,
@@ -83,6 +95,40 @@ export type {
   CurrentUserHousehold,
   Session,
 } from './domain/auth/session';
+export {
+  CATEGORY_ICON_LABELS,
+  CATEGORY_ICONS,
+  CATEGORY_KIND_LABELS,
+  CATEGORY_KINDS,
+  CATEGORY_NAME_MAX_LENGTH,
+  type Category,
+  type CategoryIcon,
+  type CategoryKind,
+  MERCHANT_MAX_TAGS,
+  MERCHANT_NAME_MAX_LENGTH,
+  type Merchant,
+  merchantCountLabel,
+  normalizeTagName,
+  replacementOptions,
+  TAG_NAME_MAX_LENGTH,
+  type Tag,
+  tagUsageLabel,
+} from './domain/catalog/catalog';
+export {
+  type CategoryDraft,
+  type CategoryFormErrors,
+  type CategoryFormInput,
+  categoryFormOf,
+  emptyCategoryForm,
+  emptyMerchantForm,
+  type MerchantDraft,
+  type MerchantFormErrors,
+  type MerchantFormInput,
+  merchantFormOf,
+  validateCategoryForm,
+  validateMerchantForm,
+  validateTagName,
+} from './domain/catalog/catalog-form';
 export {
   HOUSEHOLD_NAME_MAX_LENGTH,
   type Household,

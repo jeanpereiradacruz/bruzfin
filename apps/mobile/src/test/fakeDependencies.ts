@@ -1,4 +1,9 @@
 import {
+  type Account,
+  type AccountDraft,
+  type AccountError,
+  type AccountGateway,
+  AccountService,
   AppLock,
   type AuthorizationMode,
   domainError,
@@ -7,6 +12,7 @@ import {
   type HouseholdError,
   type HouseholdInvite,
   InMemorySessionStore,
+  Money,
   ok,
   type Result,
   type Session,
@@ -66,6 +72,33 @@ export const otherHousehold: Household = {
   ],
 };
 
+export const testChecking: Account = {
+  id: 'acc-checking',
+  type: 'CHECKING',
+  name: 'Conta corrente',
+  visibility: 'SHARED',
+  ownedByMe: true,
+  includeInTotal: true,
+  balance: Money.fromCents(542018),
+  card: null,
+};
+
+export const testCard: Account = {
+  id: 'acc-card',
+  type: 'CREDIT_CARD',
+  name: 'Cartão da casa',
+  visibility: 'SHARED',
+  ownedByMe: false,
+  includeInTotal: true,
+  balance: null,
+  card: {
+    creditLimit: Money.fromCents(500000),
+    closingDay: 10,
+    dueDay: 17,
+    paymentAccountId: 'acc-checking',
+  },
+};
+
 export const testInvite: HouseholdInvite = {
   code: 'ABCD-1230',
   expiresAt: Date.parse('2026-11-29T17:30:00Z'),
@@ -74,6 +107,8 @@ export const testInvite: HouseholdInvite = {
 type SignInOutcome = 'success' | 'cancelled' | 'failed';
 
 type FakeOptions = {
+  /** Contas já cadastradas na "API". */
+  accounts?: readonly Account[];
   /** Sessão já em memória antes de renderizar. */
   signedIn?: boolean;
   /** Sessão "salva no Keystore": aparece só depois do bootstrap. */
@@ -151,12 +186,54 @@ export const createFakeDependencies = (
     ),
   };
 
+  const accountRows: Account[] = [...(options.accounts ?? [])];
+  let nextAccountId = 1;
+  const fromDraft = (id: string, draft: AccountDraft): Account => ({
+    id,
+    type: draft.type,
+    name: draft.name,
+    visibility: draft.visibility,
+    ownedByMe: true,
+    includeInTotal: draft.includeInTotal,
+    balance: draft.balance,
+    card: draft.card,
+  });
+  /** Gateway em memória: as telas usam o `AccountService` de verdade (validação inclusa). */
+  const accountsGateway = {
+    list: jest.fn(
+      async (): Promise<Result<readonly Account[], AccountError>> => ok([...accountRows]),
+    ),
+    create: jest.fn(async (draft: AccountDraft): Promise<Result<Account, AccountError>> => {
+      const account = fromDraft(`acc-${nextAccountId++}`, draft);
+      accountRows.push(account);
+      return ok(account);
+    }),
+    update: jest.fn(
+      async (id: string, draft: AccountDraft): Promise<Result<Account, AccountError>> => {
+        const index = accountRows.findIndex((a) => a.id === id);
+        const current = accountRows[index];
+        if (!current) return err(domainError('account.not-found', 'Conta não encontrada.'));
+        const account = { ...fromDraft(id, draft), ownedByMe: current.ownedByMe };
+        accountRows[index] = account;
+        return ok(account);
+      },
+    ),
+    remove: jest.fn(async (id: string): Promise<Result<void, AccountError>> => {
+      const index = accountRows.findIndex((a) => a.id === id);
+      if (index >= 0) accountRows.splice(index, 1);
+      return ok(undefined);
+    }),
+  } satisfies AccountGateway;
+  const accountError = (code: AccountError['code'], message: string) =>
+    err(domainError(code, message));
+
   const dependencies: AppDependencies = {
     sessionStore,
     signIn: { execute },
     signOut,
     appLock,
     household,
+    accounts: new AccountService(accountsGateway),
     bootstrap,
   };
   return {
@@ -169,5 +246,8 @@ export const createFakeDependencies = (
     bootstrap,
     household,
     householdError,
+    accountsGateway,
+    accountRows,
+    accountError,
   };
 };

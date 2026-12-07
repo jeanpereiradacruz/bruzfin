@@ -49,7 +49,7 @@ export const limitAlerts = (summary: MonthSummary): readonly CategorySpending[] 
 /** Largura da barra de cada categoria, relativa ao maior gasto (0 a 1). */
 export const spendingShare = (summary: MonthSummary, c: CategorySpending): number => {
   const top = summary.categories[0]?.spent;
-  return top && top.isPositive() ? c.spent.ratioTo(top) : 0;
+  return top?.isPositive() ? c.spent.ratioTo(top) : 0;
 };
 
 /** Os lançamentos do escopo: com "Só eu", apenas os do usuário. */

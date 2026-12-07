@@ -66,6 +66,11 @@ export type {
   SummaryErrorCode,
   SummaryGateway,
 } from './application/insights/ports';
+export {
+  ConnectionMonitor,
+  type ConnectionState,
+  offlineLabel,
+} from './application/offline/connection-monitor';
 export type {
   TransactionError,
   TransactionErrorCode,

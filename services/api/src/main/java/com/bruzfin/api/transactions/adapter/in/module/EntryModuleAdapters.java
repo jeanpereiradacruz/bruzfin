@@ -1,0 +1,46 @@
+package com.bruzfin.api.transactions.adapter.in.module;
+
+import com.bruzfin.api.accounts.AccountMovements;
+import com.bruzfin.api.catalog.CategoryEntries;
+import com.bruzfin.api.household.HouseholdDataProbe;
+import com.bruzfin.api.transactions.application.port.out.TransactionRepository;
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
+
+/**
+ * O que os outros módulos perguntam aos lançamentos: saldo das contas, lançamentos por categoria e se o lar tem
+ * dados.
+ */
+@PrimaryAdapter
+public final class EntryModuleAdapters implements AccountMovements, CategoryEntries, HouseholdDataProbe {
+
+    private final TransactionRepository entries;
+
+    public EntryModuleAdapters(TransactionRepository entries) {
+        this.entries = Objects.requireNonNull(entries, "entries");
+    }
+
+    @Override
+    public Map<UUID, BigDecimal> net(UUID householdId, Collection<UUID> accountIds) {
+        return entries.net(householdId, accountIds);
+    }
+
+    @Override
+    public long count(UUID householdId, UUID categoryId) {
+        return entries.countInCategory(householdId, categoryId);
+    }
+
+    @Override
+    public void move(UUID householdId, UUID fromCategoryId, UUID toCategoryId) {
+        entries.moveCategory(householdId, fromCategoryId, toCategoryId);
+    }
+
+    @Override
+    public boolean hasData(UUID householdId) {
+        return entries.any(householdId);
+    }
+}

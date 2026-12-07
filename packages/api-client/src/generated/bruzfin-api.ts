@@ -5,6 +5,67 @@
  * OpenAPI spec version: v1
  */
 import { bruzfinFetch } from '../http';
+export type TransactionRequestDirection = typeof TransactionRequestDirection[keyof typeof TransactionRequestDirection];
+
+
+export const TransactionRequestDirection = {
+  OUT: 'OUT',
+  IN: 'IN',
+} as const;
+
+/**
+ * Compra (OUT) ou entrada (IN) numa conta ou cartão
+ */
+export interface TransactionRequest {
+  accountId: string;
+  direction: TransactionRequestDirection;
+  /** @pattern ^\d{1,12}(\.\d{1,2})?$ */
+  amount: string;
+  /**
+     * Estabelecimento (compra) ou origem (entrada)
+     * @minLength 0
+     * @maxLength 60
+     */
+  description: string;
+  /** Estabelecimento cadastrado, se houver */
+  merchantId?: string;
+  categoryId: string;
+  date: string;
+  /**
+     * @minItems 0
+     * @maxItems 10
+     * @items.minLength 0
+     * @items.maxLength 40
+     */
+  tags?: string[];
+}
+
+export type TransactionDirection = typeof TransactionDirection[keyof typeof TransactionDirection];
+
+
+export const TransactionDirection = {
+  OUT: 'OUT',
+  IN: 'IN',
+} as const;
+
+/**
+ * Lançamento. Valor positivo em reais como texto decimal ("214.37")
+ */
+export interface Transaction {
+  id: string;
+  accountId: string;
+  direction: TransactionDirection;
+  amount: string;
+  description: string;
+  /** Estabelecimento cadastrado, se houver */
+  merchantId?: string;
+  categoryId: string;
+  date: string;
+  tags: string[];
+  /** Foi o usuário quem lançou */
+  createdByMe: boolean;
+}
+
 export interface TagRequest {
   /**
      * Nome da tag, sem #
@@ -342,13 +403,13 @@ export interface About {
  * Erro no formato Problem Details (RFC 9457)
  */
 export interface Problem {
+  title: string;
   /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
   code?: string;
   status: number;
   type?: string;
   detail?: string;
   instance?: string;
-  title: string;
 }
 
 export type DeleteCategoryParams = {
@@ -357,6 +418,228 @@ export type DeleteCategoryParams = {
  */
 moveTo?: string;
 };
+
+export type ListTransactionsParams = {
+/**
+ * Mês no formato AAAA-MM
+ */
+month: string;
+/**
+ * Só desta conta
+ */
+accountId?: string;
+/**
+ * Só saídas ou só entradas
+ */
+direction?: ListTransactionsDirection;
+};
+
+export type ListTransactionsDirection = typeof ListTransactionsDirection[keyof typeof ListTransactionsDirection];
+
+
+export const ListTransactionsDirection = {
+  OUT: 'OUT',
+  IN: 'IN',
+} as const;
+
+export type getTransactionResponse200 = {
+  data: Transaction
+  status: 200
+}
+
+export type getTransactionResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getTransactionResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type getTransactionResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getTransactionResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type getTransactionResponseSuccess = (getTransactionResponse200) & {
+  headers: Headers;
+};
+export type getTransactionResponseError = (getTransactionResponse401 | getTransactionResponse403 | getTransactionResponse404 | getTransactionResponse429) & {
+  headers: Headers;
+};
+
+export type getTransactionResponse = (getTransactionResponseSuccess | getTransactionResponseError)
+
+export const getGetTransactionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/transactions/${id}`
+}
+
+/**
+ * @summary Um lançamento
+ */
+export const getTransaction = async (id: string, options?: Parameters<typeof bruzfinFetch>[1]): Promise<getTransactionResponse> => {
+
+  return bruzfinFetch<getTransactionResponse>(getGetTransactionUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type updateTransactionResponse200 = {
+  data: Transaction
+  status: 200
+}
+
+export type updateTransactionResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type updateTransactionResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type updateTransactionResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type updateTransactionResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type updateTransactionResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type updateTransactionResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type updateTransactionResponseSuccess = (updateTransactionResponse200) & {
+  headers: Headers;
+};
+export type updateTransactionResponseError = (updateTransactionResponse400 | updateTransactionResponse401 | updateTransactionResponse403 | updateTransactionResponse404 | updateTransactionResponse409 | updateTransactionResponse429) & {
+  headers: Headers;
+};
+
+export type updateTransactionResponse = (updateTransactionResponseSuccess | updateTransactionResponseError)
+
+export const getUpdateTransactionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/transactions/${id}`
+}
+
+/**
+ * @summary Corrige um lançamento (inclusive a conta)
+ */
+export const updateTransaction = async (id: string,
+    transactionRequest: TransactionRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<updateTransactionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<updateTransactionResponse>(getUpdateTransactionUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(transactionRequest)
+  }
+);}
+
+
+
+export type deleteTransactionResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteTransactionResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type deleteTransactionResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type deleteTransactionResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type deleteTransactionResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type deleteTransactionResponseSuccess = (deleteTransactionResponse204) & {
+  headers: Headers;
+};
+export type deleteTransactionResponseError = (deleteTransactionResponse401 | deleteTransactionResponse403 | deleteTransactionResponse404 | deleteTransactionResponse429) & {
+  headers: Headers;
+};
+
+export type deleteTransactionResponse = (deleteTransactionResponseSuccess | deleteTransactionResponseError)
+
+export const getDeleteTransactionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/transactions/${id}`
+}
+
+/**
+ * @summary Exclui um lançamento; o saldo da conta é recalculado
+ */
+export const deleteTransaction = async (id: string, options?: Parameters<typeof bruzfinFetch>[1]): Promise<deleteTransactionResponse> => {
+
+  return bruzfinFetch<deleteTransactionResponse>(getDeleteTransactionUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
 
 export type renameTagResponse200 = {
   data: TagResponse
@@ -999,6 +1282,153 @@ export const deleteAccount = async (id: string, options?: Parameters<typeof bruz
     method: 'DELETE'
 
 
+  }
+);}
+
+
+
+export type listTransactionsResponse200 = {
+  data: Transaction[]
+  status: 200
+}
+
+export type listTransactionsResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type listTransactionsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type listTransactionsResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type listTransactionsResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type listTransactionsResponseSuccess = (listTransactionsResponse200) & {
+  headers: Headers;
+};
+export type listTransactionsResponseError = (listTransactionsResponse400 | listTransactionsResponse401 | listTransactionsResponse403 | listTransactionsResponse429) & {
+  headers: Headers;
+};
+
+export type listTransactionsResponse = (listTransactionsResponseSuccess | listTransactionsResponseError)
+
+export const getListTransactionsUrl = (params: ListTransactionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/transactions?${stringifiedParams}` : `/api/v1/transactions`
+}
+
+/**
+ * @summary Lançamentos do mês, do mais recente para o mais antigo
+ */
+export const listTransactions = async (params: ListTransactionsParams, options?: Parameters<typeof bruzfinFetch>[1]): Promise<listTransactionsResponse> => {
+
+  return bruzfinFetch<listTransactionsResponse>(getListTransactionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type createTransactionResponse201 = {
+  data: Transaction
+  status: 201
+}
+
+export type createTransactionResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type createTransactionResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type createTransactionResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type createTransactionResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type createTransactionResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type createTransactionResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type createTransactionResponseSuccess = (createTransactionResponse201) & {
+  headers: Headers;
+};
+export type createTransactionResponseError = (createTransactionResponse400 | createTransactionResponse401 | createTransactionResponse403 | createTransactionResponse404 | createTransactionResponse409 | createTransactionResponse429) & {
+  headers: Headers;
+};
+
+export type createTransactionResponse = (createTransactionResponseSuccess | createTransactionResponseError)
+
+export const getCreateTransactionUrl = () => {
+
+
+
+
+  return `/api/v1/transactions`
+}
+
+/**
+ * @summary Lança uma compra ou entrada; herda a visibilidade da conta
+ */
+export const createTransaction = async (transactionRequest: TransactionRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<createTransactionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<createTransactionResponse>(getCreateTransactionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(transactionRequest)
   }
 );}
 

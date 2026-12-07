@@ -1,5 +1,6 @@
 package com.bruzfin.api.catalog.application.service;
 
+import com.bruzfin.api.catalog.CategoryEntries;
 import com.bruzfin.api.catalog.application.port.in.CategoryCommand;
 import com.bruzfin.api.catalog.application.port.in.CategoryUseCases;
 import com.bruzfin.api.catalog.application.port.in.CategoryView;
@@ -23,6 +24,8 @@ import org.springframework.transaction.support.TransactionOperations;
 /**
  * Categorias do lar. O lar ganha as categorias padrão na primeira listagem (vale também para os lares criados
  * antes deste módulo). Sempre sobra ao menos uma categoria de cada tipo, para os lançamentos terem destino.
+ * Excluir move os estabelecimentos e os lançamentos para a categoria escolhida; o tipo de uma categoria com
+ * lançamentos não muda (uma saída não pode virar entrada).
  */
 public final class CategoryService implements CategoryUseCases {
 
@@ -31,13 +34,20 @@ public final class CategoryService implements CategoryUseCases {
 
     private final CategoryRepository categories;
     private final MerchantRepository merchants;
+    private final List<CategoryEntries> entries;
     private final TransactionOperations transactions;
     private final Clock clock;
 
     public CategoryService(CategoryRepository categories, MerchantRepository merchants,
             TransactionOperations transactions, Clock clock) {
+        this(categories, merchants, List.of(), transactions, clock);
+    }
+
+    public CategoryService(CategoryRepository categories, MerchantRepository merchants, List<CategoryEntries> entries,
+            TransactionOperations transactions, Clock clock) {
         this.categories = Objects.requireNonNull(categories, "categories");
         this.merchants = Objects.requireNonNull(merchants, "merchants");
+        this.entries = List.copyOf(entries);
         this.transactions = Objects.requireNonNull(transactions, "transactions");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
@@ -78,8 +88,13 @@ public final class CategoryService implements CategoryUseCases {
         Objects.requireNonNull(command, "command");
         return transactions.execute(status -> {
             Category current = require(household, categoryId);
-            if (command.kind() != current.kind() && othersOfKind(household, current).isEmpty()) {
-                throw new CatalogException(Reason.LAST_CATEGORY_OF_KIND);
+            if (command.kind() != current.kind()) {
+                if (othersOfKind(household, current).isEmpty()) {
+                    throw new CatalogException(Reason.LAST_CATEGORY_OF_KIND);
+                }
+                if (entries.stream().anyMatch(e -> e.count(household, current.id()) > 0)) {
+                    throw new CatalogException(Reason.CATEGORY_KIND_IN_USE);
+                }
             }
             Category edited = current.edit(command.name(), command.kind(), command.icon(), command.monthlyLimit(),
                     clock.instant());
@@ -104,6 +119,7 @@ public final class CategoryService implements CategoryUseCases {
                 throw new CatalogException(Reason.INVALID_REPLACEMENT);
             }
             merchants.moveCategory(household, current.id(), moveTo);
+            entries.forEach(e -> e.move(household, current.id(), moveTo));
             categories.delete(household, current.id());
         });
     }

@@ -8,8 +8,8 @@ import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
 /**
- * Conta ou cartão de um lar. {@code openingBalance} é o saldo informado pelo usuário; os lançamentos
- * (fase 6) vão ajustá-lo a partir daí.
+ * Conta ou cartão de um lar. {@code openingBalance} é a base do saldo: o saldo atual é ela mais as entradas e menos
+ * as saídas dos lançamentos (somadas no serviço).
  */
 @AggregateRoot
 public record Account(@Identity AccountId id, UUID householdId, UUID ownerId, AccountType type, AccountName name,
@@ -57,7 +57,7 @@ public record Account(@Identity AccountId id, UUID householdId, UUID ownerId, Ac
         return ownerId.equals(userId);
     }
 
-    /** Saldo atual. Por enquanto o informado; com os lançamentos, o informado mais as entradas e saídas. */
+    /** Base do saldo, sem os lançamentos (nula no cartão). */
     public BigDecimal currentBalance() {
         return openingBalance;
     }

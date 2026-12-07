@@ -25,6 +25,7 @@ public class CatalogException extends RuntimeException {
         REPLACEMENT_REQUIRED("Escolha para qual categoria vão os estabelecimentos e lançamentos desta."),
         INVALID_REPLACEMENT("A categoria de destino precisa ser outra categoria do mesmo tipo."),
         LAST_CATEGORY_OF_KIND("Esta é a única categoria deste tipo. Crie outra antes de excluir."),
+        CATEGORY_KIND_IN_USE("Esta categoria já tem lançamentos, então o tipo dela não pode mudar."),
         TOO_MANY_TAGS_ON_MERCHANT("Um estabelecimento pode ter até 10 tags padrão."),
         TOO_MANY_CATEGORIES("O lar chegou ao limite de 100 categorias."),
         TOO_MANY_MERCHANTS("O lar chegou ao limite de 2.000 estabelecimentos."),

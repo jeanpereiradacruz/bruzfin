@@ -1,5 +1,8 @@
 package com.bruzfin.api.catalog.adapter.config;
 
+import com.bruzfin.api.catalog.CatalogDirectory;
+import com.bruzfin.api.catalog.CategoryEntries;
+import com.bruzfin.api.catalog.adapter.in.module.CatalogDirectoryAdapter;
 import com.bruzfin.api.catalog.adapter.in.module.CatalogHouseholdDataProbe;
 import com.bruzfin.api.catalog.adapter.out.persistence.JdbcCategoryRepository;
 import com.bruzfin.api.catalog.adapter.out.persistence.JdbcMerchantRepository;
@@ -12,6 +15,7 @@ import com.bruzfin.api.catalog.application.service.MerchantService;
 import com.bruzfin.api.catalog.application.service.TagService;
 import com.bruzfin.api.household.HouseholdDataProbe;
 import java.time.Clock;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -38,9 +42,15 @@ class CatalogModuleConfiguration {
 
     @Bean
     CategoryService categoryService(CategoryRepository categories, MerchantRepository merchants,
-            PlatformTransactionManager transactionManager) {
-        return new CategoryService(categories, merchants, new TransactionTemplate(transactionManager),
-                Clock.systemUTC());
+            ObjectProvider<CategoryEntries> entries, PlatformTransactionManager transactionManager) {
+        return new CategoryService(categories, merchants, entries.orderedStream().toList(),
+                new TransactionTemplate(transactionManager), Clock.systemUTC());
+    }
+
+    @Bean
+    CatalogDirectory catalogDirectory(CategoryRepository categories, MerchantRepository merchants,
+            TagRepository tags) {
+        return new CatalogDirectoryAdapter(categories, merchants, tags, Clock.systemUTC());
     }
 
     @Bean

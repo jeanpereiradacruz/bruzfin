@@ -26,15 +26,18 @@ O módulo `about` (`GET /api/v1/about`) é o exemplo de referência. Módulos at
 |---|---|
 | `identity` | usuário da API, criado no primeiro acesso a partir do token (`GET /api/v1/me`); publica `UserProvisioned` e preenche o escopo de acesso de cada requisição |
 | `household` | lar (monitoramento de conta compartilhado): lar automático, membros, convites (`/api/v1/household`) |
-| `accounts` | contas e cartões do lar, Compartilhada ou Só minha (`/api/v1/accounts`); implementa `HouseholdDataProbe` |
-| `catalog` | cadastros do lar: categorias, estabelecimentos e tags (`/api/v1/categories`, `/merchants`, `/tags`); implementa `HouseholdDataProbe` |
+| `accounts` | contas e cartões do lar, Compartilhada ou Só minha (`/api/v1/accounts`); expõe `AccountDirectory` e soma ao saldo o que vier de `AccountMovements`; implementa `HouseholdDataProbe` |
+| `catalog` | cadastros do lar: categorias, estabelecimentos e tags (`/api/v1/categories`, `/merchants`, `/tags`); expõe `CatalogDirectory` e pede a `CategoryEntries` os lançamentos de cada categoria; implementa `HouseholdDataProbe` |
+| `transactions` | lançamentos: compras e entradas (`/api/v1/transactions`); implementa `AccountMovements` (saldo das contas), `CategoryEntries` e `HouseholdDataProbe` |
 | `about` | nome e versão da API |
 | `platform` | técnico, sem regra de negócio: segurança (Resource Server), rate limit, OpenAPI, health check do Kafka, transações com Row-Level Security |
 | `shared` | núcleo compartilhado (aberto): `UuidV7`, escopo de acesso (`AccessScope`) |
 
 Os módulos conversam pela API pública (o pacote raiz de cada um) e por eventos: `household` ouve o
 `UserProvisioned` da identidade e implementa `HouseholdMembership`, que a identidade usa no `/me`.
-A identidade não conhece o módulo do lar.
+A identidade não conhece o módulo do lar. Do mesmo jeito, `transactions` depende de `accounts` e `catalog`,
+e nunca o contrário: contas e cadastros declaram interfaces (`AccountMovements`, `CategoryEntries`) que os
+lançamentos implementam.
 
 ## Segurança
 
@@ -55,8 +58,8 @@ A identidade não conhece o módulo do lar.
   senão o aceite é recusado. 5 códigos errados em 15 minutos bloqueiam o usuário por esse tempo
   (contador no Valkey; sem Valkey o aceite falha).
 - Erros do lar vêm em Problem Details com `code` estável (`household.invite-expired`, ...).
-- **RLS**: `household`, `household_member`, `household_invite`, `account`, `category`, `merchant`, `tag` e
-  `merchant_tag` têm `FORCE ROW LEVEL SECURITY`.
+- **RLS**: `household`, `household_member`, `household_invite`, `account`, `category`, `merchant`, `tag`,
+  `merchant_tag`, `transaction_entry` e `transaction_entry_tag` têm `FORCE ROW LEVEL SECURITY`.
   Cada transação informa `app.user_id` e `app.household_id` com `SET LOCAL`: o
   `RowLevelSecurityTransactionManager` faz isso a partir do `AccessScopeHolder` (preenchido depois
   da autenticação), e os casos de uso do lar também o fazem pela porta `DataScope`. Sem escopo,
@@ -96,6 +99,26 @@ A identidade não conhece o módulo do lar.
   usos. Excluir tira a tag dos estabelecimentos; o "Desfazer" do app só envia a exclusão depois do prazo. Até 500.
 - Nomes únicos no lar sem diferenciar maiúsculas (índices únicos; a violação vira `catalog.*-name-taken`).
 - Estabelecimentos e tags contam como dados do lar no convite; as categorias padrão, não.
+- Excluir uma categoria move também os lançamentos dela; o tipo de uma categoria com lançamentos não muda
+  (`catalog.category-kind-in-use`).
+
+## Lançamentos
+
+- Compra (`OUT`) ou entrada (`IN`): valor positivo, descrição (estabelecimento ou origem), estabelecimento
+  cadastrado opcional, categoria, conta, data e até 10 tags (criadas no lar se faltarem). Saída só com categoria
+  de Saídas ou "Não conta nos gastos"; entrada só com Entradas ou "Não conta nos gastos". Guarda quem lançou.
+- **Visibilidade herdada da conta**: o lançamento guarda uma cópia da visibilidade e do dono da conta, presa
+  por chave estrangeira composta com `ON UPDATE CASCADE`. Tornar a conta "Só minha" esconde os lançamentos dela
+  na hora. Mesma regra no SQL do `JdbcTransactionRepository` e na RLS (migração V6). Qualquer pessoa que vê o
+  lançamento pode corrigi-lo ou excluí-lo.
+- **Saldo**: o saldo atual da conta é o saldo guardado mais as entradas e menos as saídas. Corrigir o "Saldo
+  atual" no formulário guarda a diferença, e os lançamentos seguintes continuam somando. Cartão não tem saldo.
+- Excluir a conta exclui os lançamentos dela; excluir um estabelecimento mantém o lançamento (com a descrição)
+  sem o vínculo; excluir uma tag a tira dos lançamentos.
+- Mover os lançamentos de uma categoria excluída alcança também os de contas privadas de outros membros: só
+  durante essa operação a API define `app.category_scope` (origem) e `app.category_target` (destino), e as
+  políticas `transaction_entry_category_move*` liberam apenas essas linhas, só para trocar para o destino.
+- Lista por mês (`?month=AAAA-MM`, filtros de conta e direção), do mais recente para o mais antigo, até 2.000.
 
 ## Regras verificadas no build
 
@@ -132,10 +155,12 @@ A identidade não conhece o módulo do lar.
 | `PUT /api/v1/categories/{id}` · `DELETE …?moveTo=` | altera / exclui movendo para outra do mesmo tipo |
 | `GET/POST /api/v1/merchants` · `PUT/DELETE /api/v1/merchants/{id}` | estabelecimentos com categoria e tags padrão |
 | `GET/POST /api/v1/tags` · `PUT/DELETE /api/v1/tags/{id}` | tags com contagem de uso |
+| `GET /api/v1/transactions?month=AAAA-MM` · `POST` | lançamentos do mês (filtros `accountId`, `direction`) / lança |
+| `GET/PUT/DELETE /api/v1/transactions/{id}` | lê, corrige ou exclui um lançamento |
 | `GET /api/v1/about` | nome e versão da API |
 | `GET /actuator/health` | health check (com probes `liveness`/`readiness`); no profile `local` mostra `db`, `redis` (Valkey) e `kafka` |
 | `GET /v3/api-docs` | contrato OpenAPI (usado pelo orval para gerar o cliente do app); sem token só no profile `local` |
 
 ## Banco
 
-Migrações Flyway em `src/main/resources/db/migration`. `V1` cria a tabela `event_publication` do registro de eventos do Spring Modulith (Transactional Outbox); `V2` cria `app_user` (id UUIDv7, `keycloak_sub` único, email, nome); `V3` cria o lar, os membros e os convites com as políticas de RLS e dá um lar a quem já existia; `V4` cria as contas e cartões; `V5` os cadastros (categorias, estabelecimentos, tags). O Hibernate só valida o schema (`ddl-auto: validate`).
+Migrações Flyway em `src/main/resources/db/migration`. `V1` cria a tabela `event_publication` do registro de eventos do Spring Modulith (Transactional Outbox); `V2` cria `app_user` (id UUIDv7, `keycloak_sub` único, email, nome); `V3` cria o lar, os membros e os convites com as políticas de RLS e dá um lar a quem já existia; `V4` cria as contas e cartões; `V5` os cadastros (categorias, estabelecimentos, tags); `V6` os lançamentos. O Hibernate só valida o schema (`ddl-auto: validate`).

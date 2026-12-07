@@ -362,6 +362,48 @@ export interface RenameHouseholdRequest {
 }
 
 /**
+ * Gasto do mês numa categoria de Saídas
+ */
+export interface CategorySpending {
+  categoryId: string;
+  name: string;
+  icon: string;
+  spent: string;
+  /** Limite mensal, se houver */
+  monthlyLimit?: string;
+  /** Percentual do limite já gasto (arredondado para baixo) */
+  limitPercent?: number;
+  /** Gastos chegaram a 80% do limite: mostrar o aviso no app */
+  nearLimit: boolean;
+  /** Gastos passaram do limite */
+  overLimit: boolean;
+}
+
+export type MonthSummaryScope = typeof MonthSummaryScope[keyof typeof MonthSummaryScope];
+
+
+export const MonthSummaryScope = {
+  HOUSEHOLD: 'HOUSEHOLD',
+  MINE: 'MINE',
+} as const;
+
+/**
+ * Resumo do mês. Valores em reais como texto decimal ("8500.00")
+ */
+export interface MonthSummary {
+  month: string;
+  scope: MonthSummaryScope;
+  /** Entradas (categorias de Entradas) */
+  income: string;
+  /** Saídas (categorias de Saídas) */
+  expense: string;
+  /** Entradas menos saídas; pode ser negativo */
+  balance: string;
+  /** Gastos por categoria, do maior para o menor */
+  categories: CategorySpending[];
+}
+
+/**
  * Papel do usuário no lar: quem criou (OWNER) ou quem entrou por convite (MEMBER)
  */
 export type MeHouseholdRole = typeof MeHouseholdRole[keyof typeof MeHouseholdRole];
@@ -404,12 +446,12 @@ export interface About {
  */
 export interface Problem {
   title: string;
+  instance?: string;
+  detail?: string;
+  type?: string;
+  status: number;
   /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
   code?: string;
-  status: number;
-  type?: string;
-  detail?: string;
-  instance?: string;
 }
 
 export type DeleteCategoryParams = {
@@ -440,6 +482,25 @@ export type ListTransactionsDirection = typeof ListTransactionsDirection[keyof t
 export const ListTransactionsDirection = {
   OUT: 'OUT',
   IN: 'IN',
+} as const;
+
+export type GetSummaryParams = {
+/**
+ * Mês no formato AAAA-MM
+ */
+month: string;
+/**
+ * HOUSEHOLD: tudo o que o usuário vê no lar; MINE: só o que ele lançou
+ */
+scope?: GetSummaryScope;
+};
+
+export type GetSummaryScope = typeof GetSummaryScope[keyof typeof GetSummaryScope];
+
+
+export const GetSummaryScope = {
+  HOUSEHOLD: 'HOUSEHOLD',
+  MINE: 'MINE',
 } as const;
 
 export type getTransactionResponse200 = {
@@ -2249,6 +2310,76 @@ return bruzfinFetch<renameHouseholdResponse>(getRenameHouseholdUrl(),
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(renameHouseholdRequest)
+  }
+);}
+
+
+
+export type getSummaryResponse200 = {
+  data: MonthSummary
+  status: 200
+}
+
+export type getSummaryResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type getSummaryResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getSummaryResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type getSummaryResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type getSummaryResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type getSummaryResponseSuccess = (getSummaryResponse200) & {
+  headers: Headers;
+};
+export type getSummaryResponseError = (getSummaryResponse400 | getSummaryResponse401 | getSummaryResponse403 | getSummaryResponse409 | getSummaryResponse429) & {
+  headers: Headers;
+};
+
+export type getSummaryResponse = (getSummaryResponseSuccess | getSummaryResponseError)
+
+export const getGetSummaryUrl = (params: GetSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/summary?${stringifiedParams}` : `/api/v1/summary`
+}
+
+/**
+ * @summary Entradas, saídas e gastos por categoria do mês (Lar · Só eu)
+ */
+export const getSummary = async (params: GetSummaryParams, options?: Parameters<typeof bruzfinFetch>[1]): Promise<getSummaryResponse> => {
+
+  return bruzfinFetch<getSummaryResponse>(getGetSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

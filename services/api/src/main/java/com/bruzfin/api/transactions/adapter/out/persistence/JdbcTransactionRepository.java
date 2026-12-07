@@ -1,6 +1,7 @@
 package com.bruzfin.api.transactions.adapter.out.persistence;
 
 import com.bruzfin.api.shared.tenancy.AccessScope;
+import com.bruzfin.api.transactions.TransactionQueries.EntryAmount;
 import com.bruzfin.api.transactions.application.port.in.TransactionFilter;
 import com.bruzfin.api.transactions.application.port.out.TransactionRepository;
 import com.bruzfin.api.transactions.domain.Direction;
@@ -14,6 +15,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Collection;
@@ -75,6 +77,22 @@ public final class JdbcTransactionRepository implements TransactionRepository {
                 .param("id", id)
                 .query(JdbcTransactionRepository::entry)
                 .optional();
+    }
+
+    @Override
+    public List<EntryAmount> amounts(AccessScope viewer, YearMonth month) {
+        return jdbc.sql("""
+                        select e.id, e.direction, e.amount, e.category_id, e.created_by, e.occurred_on
+                        from transaction_entry e
+                        where %s and e.occurred_on >= :from and e.occurred_on < :to""".formatted(VISIBLE))
+                .params(viewer(viewer))
+                .param("from", month.atDay(1))
+                .param("to", month.plusMonths(1).atDay(1))
+                .query((rs, row) -> new EntryAmount(rs.getObject("id", UUID.class),
+                        Direction.valueOf(rs.getString("direction")) == Direction.IN, rs.getBigDecimal("amount"),
+                        rs.getObject("category_id", UUID.class), rs.getObject("created_by", UUID.class),
+                        rs.getObject("occurred_on", LocalDate.class)))
+                .list();
     }
 
     @Override

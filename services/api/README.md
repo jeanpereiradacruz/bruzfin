@@ -29,6 +29,7 @@ O módulo `about` (`GET /api/v1/about`) é o exemplo de referência. Módulos at
 | `accounts` | contas e cartões do lar, Compartilhada ou Só minha (`/api/v1/accounts`); expõe `AccountDirectory` e soma ao saldo o que vier de `AccountMovements`; implementa `HouseholdDataProbe` |
 | `catalog` | cadastros do lar: categorias, estabelecimentos e tags (`/api/v1/categories`, `/merchants`, `/tags`); expõe `CatalogDirectory` e pede a `CategoryEntries` os lançamentos de cada categoria; implementa `HouseholdDataProbe` |
 | `transactions` | lançamentos: compras e entradas (`/api/v1/transactions`); implementa `AccountMovements` (saldo das contas), `CategoryEntries` e `HouseholdDataProbe` |
+| `insights` | resumo do mês (`/api/v1/summary`): entradas, saídas, gastos por categoria e alerta de limite; lê `TransactionQueries` e `CatalogDirectory` |
 | `about` | nome e versão da API |
 | `platform` | técnico, sem regra de negócio: segurança (Resource Server), rate limit, OpenAPI, health check do Kafka, transações com Row-Level Security |
 | `shared` | núcleo compartilhado (aberto): `UuidV7`, escopo de acesso (`AccessScope`) |
@@ -120,6 +121,16 @@ lançamentos implementam.
   políticas `transaction_entry_category_move*` liberam apenas essas linhas, só para trocar para o destino.
 - Lista por mês (`?month=AAAA-MM`, filtros de conta e direção), do mais recente para o mais antigo, até 2.000.
 
+## Resumo do mês
+
+- `GET /api/v1/summary?month=AAAA-MM&scope=HOUSEHOLD|MINE`: **Lar** soma tudo o que o usuário vê; **Só eu**,
+  só o que ele lançou. Entradas = lançamentos em categorias de Entradas; saídas = em categorias de Saídas;
+  saldo = entradas − saídas. Categorias "Não conta nos gastos" ficam fora de tudo.
+- Gastos por categoria do maior para o menor, com o limite mensal, o percentual usado (arredondado para baixo),
+  `nearLimit` a partir de 80% (o aviso dentro do app) e `overLimit` acima do limite.
+- O módulo `insights` não tem tabelas: lê `TransactionQueries` (todos os lançamentos visíveis do mês, sem o limite
+  de 2.000 da lista) e `CatalogDirectory` na mesma transação, com a RLS do usuário.
+
 ## Regras verificadas no build
 
 - **ArchUnit** (`HexagonalArchitectureTest`): domínio puro; aplicação sem adapters e sem framework; adapters de entrada e saída independentes; controllers só em `adapter.in.web`; entidades JPA só em `adapter.out.persistence`. Cada regra também é testada contra um exemplo com violações (`com.bruzfin.archfixture`), para garantir que ela realmente pega o erro.
@@ -157,6 +168,7 @@ lançamentos implementam.
 | `GET/POST /api/v1/tags` · `PUT/DELETE /api/v1/tags/{id}` | tags com contagem de uso |
 | `GET /api/v1/transactions?month=AAAA-MM` · `POST` | lançamentos do mês (filtros `accountId`, `direction`) / lança |
 | `GET/PUT/DELETE /api/v1/transactions/{id}` | lê, corrige ou exclui um lançamento |
+| `GET /api/v1/summary?month=AAAA-MM&scope=` | resumo do mês (Lar · Só eu) para a tela Início |
 | `GET /api/v1/about` | nome e versão da API |
 | `GET /actuator/health` | health check (com probes `liveness`/`readiness`); no profile `local` mostra `db`, `redis` (Valkey) e `kafka` |
 | `GET /v3/api-docs` | contrato OpenAPI (usado pelo orval para gerar o cliente do app); sem token só no profile `local` |

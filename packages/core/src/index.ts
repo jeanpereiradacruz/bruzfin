@@ -61,6 +61,17 @@ export type {
   HouseholdGateway,
   SessionUserUpdater,
 } from './application/household/ports';
+export type {
+  TransactionError,
+  TransactionErrorCode,
+  TransactionGateway,
+  TransactionQuery,
+} from './application/transactions/ports';
+export {
+  type TransactionFormError,
+  type TransactionSaveError,
+  TransactionService,
+} from './application/transactions/transaction-service';
 export type { UseCase } from './application/use-case';
 export {
   ACCOUNT_NAME_MAX_LENGTH,
@@ -146,6 +157,40 @@ export {
   type MoneyErrorCode,
   type SignDisplay,
 } from './domain/money/money';
+export {
+  addDays,
+  addMonths,
+  dayLabel,
+  formatBrDate,
+  isoDate,
+  isValidIsoDate,
+  monthLabel,
+  monthOf,
+  parseBrDate,
+  type YearMonth,
+} from './domain/transactions/dates';
+export {
+  categoriesFor,
+  categoryFitsDirection,
+  DIRECTION_LABELS,
+  type Direction,
+  signedAmount,
+  suggestMerchants,
+  TRANSACTION_DESCRIPTION_MAX_LENGTH,
+  TRANSACTION_MAX_TAGS,
+  type Transaction,
+} from './domain/transactions/transaction';
+export {
+  addTag,
+  applyMerchant,
+  changeDirection,
+  emptyTransactionForm,
+  type TransactionDraft,
+  type TransactionFormErrors,
+  type TransactionFormInput,
+  transactionFormOf,
+  validateTransactionForm,
+} from './domain/transactions/transaction-form';
 export { type DomainError, domainError } from './shared/domain-error';
 export {
   type Err,

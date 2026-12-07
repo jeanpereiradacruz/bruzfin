@@ -143,6 +143,12 @@ describe('ApiCatalogGateway', () => {
   it.each([
     [
       409,
+      'catalog.category-kind-in-use',
+      'catalog.invalid',
+      'Esta categoria já tem lançamentos, então o tipo dela não pode mudar. Crie outra categoria.',
+    ],
+    [
+      409,
       'catalog.merchant-name-taken',
       'catalog.name-taken',
       'Já existe um estabelecimento com esse nome.',

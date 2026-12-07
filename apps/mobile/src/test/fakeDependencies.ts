@@ -17,6 +17,7 @@ import {
   type HouseholdError,
   type HouseholdInvite,
   InMemorySessionStore,
+  isoDate,
   type Merchant,
   type MerchantDraft,
   Money,
@@ -25,6 +26,12 @@ import {
   type Session,
   type SignInError,
   type Tag,
+  type Transaction,
+  type TransactionDraft,
+  type TransactionError,
+  type TransactionGateway,
+  type TransactionQuery,
+  TransactionService,
   type UnlockOutcome,
 } from '@bruzfin/core';
 import type { AppDependencies } from '../composition/dependencies';
@@ -154,6 +161,8 @@ type FakeOptions = {
   categories?: readonly Category[];
   merchants?: readonly Merchant[];
   tags?: readonly Tag[];
+  /** Lançamentos já existentes na "API". */
+  transactions?: readonly Transaction[];
   /** Contas já cadastradas na "API". */
   accounts?: readonly Account[];
   /** Sessão já em memória antes de renderizar. */
@@ -395,6 +404,63 @@ export const createFakeDependencies = (
     }),
   } satisfies CatalogGateway;
 
+  const transactionRows: Transaction[] = [...(options.transactions ?? [])];
+  let nextTransactionId = 1;
+  const transactionError = (code: TransactionError['code'], message: string) =>
+    err(domainError(code, message));
+  const transactionOf = (id: string, draft: TransactionDraft): Transaction => ({
+    id,
+    ...draft,
+    createdByMe: true,
+  });
+  /** Gateway em memória: as telas usam o `TransactionService` de verdade (validação inclusa). */
+  const transactionsGateway = {
+    list: jest.fn(
+      async (query: TransactionQuery): Promise<Result<readonly Transaction[], TransactionError>> =>
+        ok(
+          transactionRows
+            .filter(
+              (t) =>
+                t.date.startsWith(query.month) &&
+                (!query.accountId || t.accountId === query.accountId) &&
+                (!query.direction || t.direction === query.direction),
+            )
+            .sort((a, b) => b.date.localeCompare(a.date)),
+        ),
+    ),
+    get: jest.fn(async (id: string): Promise<Result<Transaction, TransactionError>> => {
+      const found = transactionRows.find((t) => t.id === id);
+      return found
+        ? ok(found)
+        : transactionError('transaction.not-found', 'Este lançamento não existe mais.');
+    }),
+    create: jest.fn(
+      async (draft: TransactionDraft): Promise<Result<Transaction, TransactionError>> => {
+        const transaction = transactionOf(`tx-${nextTransactionId++}`, draft);
+        transactionRows.push(transaction);
+        return ok(transaction);
+      },
+    ),
+    update: jest.fn(
+      async (
+        id: string,
+        draft: TransactionDraft,
+      ): Promise<Result<Transaction, TransactionError>> => {
+        const index = transactionRows.findIndex((t) => t.id === id);
+        if (index < 0)
+          return transactionError('transaction.not-found', 'Este lançamento não existe mais.');
+        const transaction = transactionOf(id, draft);
+        transactionRows[index] = transaction;
+        return ok(transaction);
+      },
+    ),
+    remove: jest.fn(async (id: string): Promise<Result<void, TransactionError>> => {
+      const index = transactionRows.findIndex((t) => t.id === id);
+      if (index >= 0) transactionRows.splice(index, 1);
+      return ok(undefined);
+    }),
+  } satisfies TransactionGateway;
+
   const dependencies: AppDependencies = {
     sessionStore,
     signIn: { execute },
@@ -403,6 +469,7 @@ export const createFakeDependencies = (
     household,
     accounts: new AccountService(accountsGateway),
     catalog: new CatalogService(catalogGateway),
+    transactions: new TransactionService(transactionsGateway, () => isoDate(new Date())),
     bootstrap,
   };
   return {
@@ -423,5 +490,8 @@ export const createFakeDependencies = (
     merchantRows,
     tagRows,
     catalogError,
+    transactionsGateway,
+    transactionRows,
+    transactionError,
   };
 };

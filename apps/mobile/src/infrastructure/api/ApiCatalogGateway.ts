@@ -56,6 +56,8 @@ const DETAILED: Record<string, string> = {
   'catalog.too-many-tags-on-merchant': 'Um estabelecimento pode ter até 10 tags padrão.',
   'catalog.category-not-found':
     'Esta categoria não existe mais. Outro membro do lar pode ter excluído.',
+  'catalog.category-kind-in-use':
+    'Esta categoria já tem lançamentos, então o tipo dela não pode mudar. Crie outra categoria.',
 };
 
 /** `code` dos Problem Details da API → erro do app. */
@@ -73,6 +75,7 @@ const API_CODES: Record<string, CatalogErrorCode> = {
   'catalog.replacement-required': 'catalog.invalid',
   'catalog.invalid-replacement': 'catalog.invalid',
   'catalog.too-many-tags-on-merchant': 'catalog.invalid',
+  'catalog.category-kind-in-use': 'catalog.invalid',
   'catalog.category-name-taken': 'catalog.name-taken',
   'catalog.merchant-name-taken': 'catalog.name-taken',
   'catalog.statement-name-taken': 'catalog.name-taken',

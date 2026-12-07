@@ -52,7 +52,7 @@ tags: [accounts]
       id: "account-delete"
 - tapOn:
     id: "account-delete"
-- assertVisible: "Isso não pode ser desfeito."
+- assertVisible: ".*Isso não pode ser desfeito."
 - tapOn:
     id: "account-delete-confirm"
 - extendedWaitUntil:

@@ -331,7 +331,9 @@ function TagList({
     <>
       {pending ? (
         <View style={styles.snackbar} accessibilityRole="alert" accessibilityLiveRegion="polite">
-          <Text style={styles.snackbarText}>Tag excluída. Ela saiu dos estabelecimentos.</Text>
+          <Text style={styles.snackbarText}>
+            Tag excluída. Ela saiu dos estabelecimentos e lançamentos.
+          </Text>
           <Pressable
             testID="tag-undo"
             accessibilityRole="button"

@@ -243,7 +243,9 @@ describe('aba Cadastros · tags', () => {
     await fireEvent.press(await screen.findByTestId('registry-section-tags'));
     await fireEvent.press(await screen.findByRole('button', { name: 'Excluir #padaria' }));
 
-    expect(screen.getByText('Tag excluída. Ela saiu dos estabelecimentos.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Tag excluída. Ela saiu dos estabelecimentos e lançamentos.'),
+    ).toBeOnTheScreen();
     expect(screen.queryByText('#padaria')).toBeNull();
     await fireEvent.press(screen.getByTestId('tag-undo'));
 

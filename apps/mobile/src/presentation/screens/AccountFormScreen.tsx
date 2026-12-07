@@ -346,7 +346,9 @@ function AccountForm({
       {confirmingDelete && editing ? (
         <View style={styles.confirm} accessibilityRole="alert">
           <Text style={styles.confirmTitle}>Excluir {editing.name}?</Text>
-          <Text style={styles.hint}>Isso não pode ser desfeito.</Text>
+          <Text style={styles.hint}>
+            Os lançamentos dela também serão excluídos. Isso não pode ser desfeito.
+          </Text>
           <View style={styles.row}>
             <Pressable
               testID="account-delete-cancel"

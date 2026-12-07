@@ -102,6 +102,21 @@ calculado no `@bruzfin/core`). O "+" e o toque num card abrem o formulário (`/c
   `validateAccountForm` (core) mostra o erro no campo antes de ir à rede;
 - excluir pede confirmação. A lista de lançamentos de cada conta chega na fase 6.
 
+## Lançamentos
+
+O **+** da barra de abas abre `/nova-compra` (`TransactionFormScreen`); a mesma tela corrige um lançamento com
+`/nova-compra?id=...` e aceita `accountId` e `direction=IN` para já vir preenchida.
+
+- Seletor **▼ Saída · ▲ Entrada**, valor, estabelecimento (ou origem), categoria, conta, data e tags.
+- Digitar o estabelecimento sugere os cadastrados (sem diferenciar acentos); escolher um preenche a categoria e as
+  tags padrão dele, que continuam editáveis. Editar o nome depois solta o vínculo com o cadastro.
+- Saída mostra as categorias de Saídas e "Não conta nos gastos"; entrada, as de Entradas e "Não conta nos
+  gastos". Trocar a direção solta a categoria que não serve mais.
+- Data: **Hoje**, **Ontem** ou digitada como `02/11/2026` (validada, até um ano à frente).
+- `validateTransactionForm` (core) mostra o erro em cada campo antes de ir à rede; o valor vira centavos (`Money`)
+  e vai para a API como texto decimal positivo. Excluir pede confirmação ("O saldo da conta será recalculado").
+- Sem nenhuma conta, a tela convida a cadastrar a primeira. E2E em `.maestro/transactions.yaml`.
+
 ## Cadastros
 
 Aba **Cadastros** (`RegistryScreen`), com seletor Categorias · Estabelecimentos · Tags. Tudo é do lar:

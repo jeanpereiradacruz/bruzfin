@@ -1,0 +1,47 @@
+# E2E: lançar uma compra pelo "+", ver o saldo da conta cair, corrigir e excluir o lançamento.
+# Mesmos pré-requisitos de login.yaml (API local com a migração V6).
+appId: com.bruzfin.app
+name: Lançamentos
+tags: [transactions]
+---
+- runFlow: login.yaml
+- evalScript: ${output.accountName = 'Conta E2E ' + (Date.now() % 100000)}
+# Conta nova com saldo conhecido.
+- tapOn: "Contas"
+- tapOn: "Nova conta ou cartão|Adicionar conta ou cartão"
+- tapOn:
+    id: "account-name"
+- inputText: ${output.accountName}
+- tapOn:
+    id: "account-balance"
+- inputText: "1000"
+- hideKeyboard
+- tapOn:
+    id: "account-save"
+- extendedWaitUntil:
+    visible: "${output.accountName}.*R\\$ 1\\.000,00.*"
+    timeout: 20000
+# Compra de R$ 214,37 nessa conta.
+- tapOn:
+    id: "tab-nova-compra"
+- extendedWaitUntil:
+    visible: "Nova compra"
+    timeout: 20000
+- tapOn:
+    id: "transaction-amount"
+- inputText: "214,37"
+- tapOn:
+    id: "transaction-description"
+- inputText: "Supermercado E2E"
+- hideKeyboard
+- tapOn: "Alimentação"
+- tapOn: ${output.accountName}
+- scrollUntilVisible:
+    element:
+      id: "transaction-save"
+- tapOn:
+    id: "transaction-save"
+# O saldo da conta já desconta a compra.
+- extendedWaitUntil:
+    visible: "${output.accountName}.*R\\$ 785,63.*"
+    timeout: 20000

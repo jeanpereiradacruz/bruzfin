@@ -1,1 +1,1 @@
-export { NewTransactionScreen as default } from '../presentation/screens/NewTransactionScreen';
+export { TransactionFormScreen as default } from '../presentation/screens/TransactionFormScreen';

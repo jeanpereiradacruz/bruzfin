@@ -102,6 +102,24 @@ calculado no `@bruzfin/core`). O "+" e o toque num card abrem o formulário (`/c
   `validateAccountForm` (core) mostra o erro no campo antes de ir à rede;
 - excluir pede confirmação. A lista de lançamentos de cada conta chega na fase 6.
 
+## Cadastros
+
+Aba **Cadastros** (`RegistryScreen`), com seletor Categorias · Estabelecimentos · Tags. Tudo é do lar:
+os membros veem e editam os mesmos cadastros, recarregados sempre que a aba volta a ficar visível.
+
+- **Categorias** agrupadas por tipo: ▼ Saídas, ▲ Entradas e **Não conta nos gastos** (transferência
+  entre contas e pagamento de fatura, que ficam fora dos totais e dos gráficos). A API cria as categorias
+  padrão no primeiro acesso. O formulário (`/categoria`, `CategoryFormScreen`) tem nome, tipo, ícone e
+  limite mensal opcional (só Saídas). Excluir pede a categoria que recebe os estabelecimentos e
+  lançamentos; a única categoria de um tipo não pode ser excluída.
+- **Estabelecimentos** (`/estabelecimento`, `MerchantFormScreen`): nome, nome no extrato (para a
+  importação reconhecer), categoria e tags padrão (digitadas ou tocando nas sugestões do lar).
+- **Tags**: criar e renomear na própria linha; o nome é normalizado como na API (`#Compras do Mês` vira
+  `compras-do-mes`). Excluir esconde a tag e mostra **Desfazer** por 5 segundos; só depois a exclusão vai
+  para a API (ou na hora, se a pessoa sair da aba).
+- Os formulários usam as peças de `components/form.tsx` (as mesmas do formulário de conta) e validam no
+  `@bruzfin/core` antes de ir à rede. E2E em `.maestro/registry.yaml`.
+
 ## E2E (Maestro)
 
 ```bash

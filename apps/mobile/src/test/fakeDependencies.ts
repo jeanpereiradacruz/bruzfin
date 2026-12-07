@@ -6,17 +6,25 @@ import {
   AccountService,
   AppLock,
   type AuthorizationMode,
+  type CatalogError,
+  type CatalogGateway,
+  CatalogService,
+  type Category,
+  type CategoryDraft,
   domainError,
   err,
   type Household,
   type HouseholdError,
   type HouseholdInvite,
   InMemorySessionStore,
+  type Merchant,
+  type MerchantDraft,
   Money,
   ok,
   type Result,
   type Session,
   type SignInError,
+  type Tag,
   type UnlockOutcome,
 } from '@bruzfin/core';
 import type { AppDependencies } from '../composition/dependencies';
@@ -104,9 +112,48 @@ export const testInvite: HouseholdInvite = {
   expiresAt: Date.parse('2026-11-29T17:30:00Z'),
 };
 
+export const testCategories: readonly Category[] = [
+  {
+    id: 'cat-food',
+    name: 'Alimentação',
+    kind: 'EXPENSE',
+    icon: 'FOOD',
+    monthlyLimit: null,
+    merchantCount: 0,
+  },
+  {
+    id: 'cat-fun',
+    name: 'Lazer',
+    kind: 'EXPENSE',
+    icon: 'FUN',
+    monthlyLimit: null,
+    merchantCount: 0,
+  },
+  {
+    id: 'cat-salary',
+    name: 'Salário',
+    kind: 'INCOME',
+    icon: 'WALLET',
+    monthlyLimit: null,
+    merchantCount: 0,
+  },
+  {
+    id: 'cat-transfer',
+    name: 'Transferência / fatura',
+    kind: 'TRANSFER',
+    icon: 'SWAP',
+    monthlyLimit: null,
+    merchantCount: 0,
+  },
+];
+
 type SignInOutcome = 'success' | 'cancelled' | 'failed';
 
 type FakeOptions = {
+  /** Cadastros já existentes na "API" (por padrão, `testCategories` e nada mais). */
+  categories?: readonly Category[];
+  merchants?: readonly Merchant[];
+  tags?: readonly Tag[];
   /** Contas já cadastradas na "API". */
   accounts?: readonly Account[];
   /** Sessão já em memória antes de renderizar. */
@@ -227,6 +274,127 @@ export const createFakeDependencies = (
   const accountError = (code: AccountError['code'], message: string) =>
     err(domainError(code, message));
 
+  const categoryRows: Category[] = [...(options.categories ?? testCategories)];
+  const merchantRows: Merchant[] = [...(options.merchants ?? [])];
+  const tagRows: Tag[] = [...(options.tags ?? [])];
+  let nextCatalogId = 1;
+  const catalogError = (code: CatalogError['code'], message: string) =>
+    err(domainError(code, message));
+  const usage = (name: string) => merchantRows.filter((m) => m.tags.includes(name)).length;
+  const withUsage = () =>
+    tagRows
+      .map((t) => ({ ...t, usage: usage(t.name) }))
+      .sort((a, b) => b.usage - a.usage || a.name.localeCompare(b.name));
+  const withCounts = () =>
+    categoryRows.map((c) => ({
+      ...c,
+      merchantCount: merchantRows.filter((m) => m.categoryId === c.id).length,
+    }));
+  const ensureTags = (names: readonly string[]) => {
+    for (const name of names) {
+      if (!tagRows.some((t) => t.name === name))
+        tagRows.push({ id: `tag-${nextCatalogId++}`, name, usage: 0 });
+    }
+  };
+  const categoryOf = (id: string, draft: CategoryDraft): Category => ({
+    id,
+    ...draft,
+    merchantCount: merchantRows.filter((m) => m.categoryId === id).length,
+  });
+  const merchantOf = (id: string, draft: MerchantDraft): Merchant => ({ id, ...draft });
+  /** Gateway em memória: as telas usam o `CatalogService` de verdade (validação inclusa). */
+  const catalogGateway = {
+    listCategories: jest.fn(
+      async (): Promise<Result<readonly Category[], CatalogError>> => ok(withCounts()),
+    ),
+    createCategory: jest.fn(
+      async (draft: CategoryDraft): Promise<Result<Category, CatalogError>> => {
+        if (categoryRows.some((c) => c.name.toLowerCase() === draft.name.toLowerCase())) {
+          return catalogError('catalog.name-taken', 'Já existe uma categoria com esse nome.');
+        }
+        const category = categoryOf(`cat-${nextCatalogId++}`, draft);
+        categoryRows.push(category);
+        return ok(category);
+      },
+    ),
+    updateCategory: jest.fn(
+      async (id: string, draft: CategoryDraft): Promise<Result<Category, CatalogError>> => {
+        const index = categoryRows.findIndex((c) => c.id === id);
+        if (index < 0) return catalogError('catalog.not-found', 'Categoria não encontrada.');
+        const category = categoryOf(id, draft);
+        categoryRows[index] = category;
+        return ok(category);
+      },
+    ),
+    removeCategory: jest.fn(
+      async (id: string, moveTo: string): Promise<Result<void, CatalogError>> => {
+        merchantRows.forEach((m, i) => {
+          if (m.categoryId === id) merchantRows[i] = { ...m, categoryId: moveTo };
+        });
+        const index = categoryRows.findIndex((c) => c.id === id);
+        if (index >= 0) categoryRows.splice(index, 1);
+        return ok(undefined);
+      },
+    ),
+    listMerchants: jest.fn(
+      async (): Promise<Result<readonly Merchant[], CatalogError>> => ok([...merchantRows]),
+    ),
+    createMerchant: jest.fn(
+      async (draft: MerchantDraft): Promise<Result<Merchant, CatalogError>> => {
+        ensureTags(draft.tags);
+        const merchant = merchantOf(`merchant-${nextCatalogId++}`, draft);
+        merchantRows.push(merchant);
+        return ok(merchant);
+      },
+    ),
+    updateMerchant: jest.fn(
+      async (id: string, draft: MerchantDraft): Promise<Result<Merchant, CatalogError>> => {
+        const index = merchantRows.findIndex((m) => m.id === id);
+        if (index < 0) return catalogError('catalog.not-found', 'Estabelecimento não encontrado.');
+        ensureTags(draft.tags);
+        const merchant = merchantOf(id, draft);
+        merchantRows[index] = merchant;
+        return ok(merchant);
+      },
+    ),
+    removeMerchant: jest.fn(async (id: string): Promise<Result<void, CatalogError>> => {
+      const index = merchantRows.findIndex((m) => m.id === id);
+      if (index >= 0) merchantRows.splice(index, 1);
+      return ok(undefined);
+    }),
+    listTags: jest.fn(async (): Promise<Result<readonly Tag[], CatalogError>> => ok(withUsage())),
+    createTag: jest.fn(async (name: string): Promise<Result<Tag, CatalogError>> => {
+      if (tagRows.some((t) => t.name === name)) {
+        return catalogError('catalog.name-taken', 'Já existe uma tag com esse nome.');
+      }
+      const tag = { id: `tag-${nextCatalogId++}`, name, usage: 0 };
+      tagRows.push(tag);
+      return ok(tag);
+    }),
+    renameTag: jest.fn(async (id: string, name: string): Promise<Result<Tag, CatalogError>> => {
+      const index = tagRows.findIndex((t) => t.id === id);
+      const current = tagRows[index];
+      if (!current) return catalogError('catalog.not-found', 'Tag não encontrada.');
+      merchantRows.forEach((m, i) => {
+        merchantRows[i] = { ...m, tags: m.tags.map((t) => (t === current.name ? name : t)) };
+      });
+      const tag = { ...current, name };
+      tagRows[index] = tag;
+      return ok({ ...tag, usage: usage(name) });
+    }),
+    removeTag: jest.fn(async (id: string): Promise<Result<void, CatalogError>> => {
+      const index = tagRows.findIndex((t) => t.id === id);
+      const current = tagRows[index];
+      if (current) {
+        tagRows.splice(index, 1);
+        merchantRows.forEach((m, i) => {
+          merchantRows[i] = { ...m, tags: m.tags.filter((t) => t !== current.name) };
+        });
+      }
+      return ok(undefined);
+    }),
+  } satisfies CatalogGateway;
+
   const dependencies: AppDependencies = {
     sessionStore,
     signIn: { execute },
@@ -234,6 +402,7 @@ export const createFakeDependencies = (
     appLock,
     household,
     accounts: new AccountService(accountsGateway),
+    catalog: new CatalogService(catalogGateway),
     bootstrap,
   };
   return {
@@ -249,5 +418,10 @@ export const createFakeDependencies = (
     accountsGateway,
     accountRows,
     accountError,
+    catalogGateway,
+    categoryRows,
+    merchantRows,
+    tagRows,
+    catalogError,
   };
 };

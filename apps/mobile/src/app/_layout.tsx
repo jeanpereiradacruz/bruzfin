@@ -67,6 +67,8 @@ function RootNavigator() {
         <Stack.Screen name="configuracoes" />
         <Stack.Screen name="lar" />
         <Stack.Screen name="conta" />
+        <Stack.Screen name="categoria" />
+        <Stack.Screen name="estabelecimento" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="entrar" />

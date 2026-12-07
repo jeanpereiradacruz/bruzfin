@@ -9,12 +9,14 @@ import {
   SessionManager,
   type SessionStore,
   SignIn,
+  type SummaryGateway,
   TransactionService,
 } from '@bruzfin/core';
 import { ApiAccountGateway } from '../infrastructure/api/ApiAccountGateway';
 import { ApiCatalogGateway } from '../infrastructure/api/ApiCatalogGateway';
 import { ApiCurrentUserGateway } from '../infrastructure/api/ApiCurrentUserGateway';
 import { ApiHouseholdGateway } from '../infrastructure/api/ApiHouseholdGateway';
+import { ApiSummaryGateway } from '../infrastructure/api/ApiSummaryGateway';
 import { ApiTransactionGateway } from '../infrastructure/api/ApiTransactionGateway';
 import { ExpoAuthSessionGateway } from '../infrastructure/auth/ExpoAuthSessionGateway';
 import { AUTH_REDIRECT_URI, readAppConfig } from '../infrastructure/config/env';
@@ -58,9 +60,11 @@ export type AppDependencies = {
     | 'saveTag'
     | 'removeTag'
   >;
-  /** Ao abrir o app: restaura a sessão do Keystore (renovando se venceu) e prepara o bloqueio. */
   /** Lançamentos: listar o mês, lançar, corrigir e excluir. */
   readonly transactions: Pick<TransactionService, 'list' | 'get' | 'save' | 'remove'>;
+  /** Resumo do mês da tela Início (Lar · Só eu). */
+  readonly summary: SummaryGateway;
+  /** Ao abrir o app: restaura a sessão do Keystore (renovando se venceu) e prepara o bloqueio. */
   readonly bootstrap: () => Promise<void>;
 };
 
@@ -106,6 +110,7 @@ export const createAppDependencies = (): AppDependencies => {
     catalog: new CatalogService(new ApiCatalogGateway()),
     // "Hoje" é o dia no aparelho: é o que a pessoa vê no calendário.
     transactions: new TransactionService(new ApiTransactionGateway(), () => isoDate(new Date())),
+    summary: new ApiSummaryGateway(),
     bootstrap: async () => {
       await sessionManager.restore();
       await appLock.initialize();

@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Icon } from '../components/icons';
+import { MonthTransactions } from '../components/MonthTransactions';
 import { Screen } from '../components/Screen';
 import { useAccounts } from '../hooks/useAccounts';
 
@@ -50,7 +51,11 @@ export function AccountsScreen() {
           </Pressable>
         </View>
       ) : null}
-      {state.status === 'ready' ? <AccountsList accounts={state.accounts} /> : null}
+      {state.status === 'ready' ? (
+        <ScrollView contentContainerStyle={styles.page}>
+          <AccountsList accounts={state.accounts} />
+        </ScrollView>
+      ) : null}
     </Screen>
   );
 }
@@ -148,14 +153,16 @@ function AccountsList({ accounts }: { readonly accounts: readonly Account[] }) {
           <Icon name="plus" color={theme.colors.ink} strokeWidth={2} />
         </Pressable>
       </ScrollView>
-      <View style={styles.card}>
-        <Text style={styles.body}>Os lançamentos de cada conta vão aparecer aqui.</Text>
-      </View>
+      <MonthTransactions accounts={accounts} />
     </>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
+  page: {
+    gap: theme.spacing[4],
+    paddingBottom: theme.spacing[6],
+  },
   carousel: {
     flexGrow: 0,
     marginHorizontal: -theme.spacing[4],

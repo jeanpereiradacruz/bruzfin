@@ -1,7 +1,15 @@
 import Svg, { Path, Rect } from 'react-native-svg';
 
 /** Ícones de traço do design (viewBox 24×24). Decorativos: o rótulo acessível fica no botão. */
-export type IconName = 'home' | 'accounts' | 'charts' | 'registry' | 'plus' | 'close' | 'back';
+export type IconName =
+  | 'home'
+  | 'accounts'
+  | 'charts'
+  | 'registry'
+  | 'plus'
+  | 'close'
+  | 'back'
+  | 'forward';
 
 type IconProps = {
   readonly name: IconName;
@@ -38,6 +46,7 @@ export function Icon({ name, color, size = 22, strokeWidth = 1.5 }: IconProps) {
         </>
       )}
       {name === 'back' && <Path d="m15 6-6 6 6 6" {...stroke} />}
+      {name === 'forward' && <Path d="m9 6 6 6-6 6" {...stroke} />}
       {name === 'charts' && <Path d="M5 20V11M12 20V5M19 20v-6" {...stroke} />}
       {name === 'registry' && (
         <>

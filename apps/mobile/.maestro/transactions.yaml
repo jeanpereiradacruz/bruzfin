@@ -45,3 +45,26 @@ tags: [transactions]
 - extendedWaitUntil:
     visible: "${output.accountName}.*R\\$ 785,63.*"
     timeout: 20000
+# A compra aparece na lista do mês, na aba Contas.
+- scrollUntilVisible:
+    element: "Supermercado E2E.*"
+- assertVisible: "Supermercado E2E, saída − R\\$ 214,37.*"
+# E na Início, entre os últimos lançamentos e nos gastos por categoria.
+- tapOn: "Início"
+- extendedWaitUntil:
+    visible: "Supermercado E2E.*"
+    timeout: 20000
+# Excluir pela edição devolve o saldo da conta.
+- tapOn: "Supermercado E2E.*"
+- scrollUntilVisible:
+    element:
+      id: "transaction-delete"
+- tapOn:
+    id: "transaction-delete"
+- assertVisible: "O saldo da conta será recalculado. Isso não pode ser desfeito."
+- tapOn:
+    id: "transaction-delete-confirm"
+- tapOn: "Contas"
+- extendedWaitUntil:
+    visible: "${output.accountName}.*R\\$ 1\\.000,00.*"
+    timeout: 20000

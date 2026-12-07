@@ -28,6 +28,7 @@ import { MonthSwitcher } from '../components/MonthSwitcher';
 import { Screen } from '../components/Screen';
 import { TransactionRow } from '../components/TransactionRow';
 import { useCatalog } from '../hooks/useCatalog';
+import { useConnection } from '../hooks/useConnection';
 import { useRemote } from '../hooks/useRemote';
 import { useSession } from '../hooks/useSession';
 
@@ -162,6 +163,7 @@ function Overview({
   readonly onAll: () => void;
 }) {
   const { theme } = useUnistyles();
+  const offline = !useConnection().online;
   const alerts = limitAlerts(summary);
   const top = summary.categories.slice(0, TOP_CATEGORIES);
   const balanceLabel = summary.balance.format({ sign: 'negative' });
@@ -258,8 +260,10 @@ function Overview({
             <Pressable
               testID="home-new"
               accessibilityRole="button"
+              accessibilityState={{ disabled: offline }}
+              disabled={offline}
               onPress={onNew}
-              style={({ pressed }) => [styles.primaryButton, pressed && styles.dimmed]}
+              style={({ pressed }) => [styles.primaryButton, (pressed || offline) && styles.dimmed]}
             >
               <Text style={styles.primaryLabel}>Lançar compra</Text>
             </Pressable>

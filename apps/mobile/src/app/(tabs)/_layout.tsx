@@ -1,6 +1,7 @@
 import { Tabs, useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { TabBar, type TabKey } from '../../presentation/components/TabBar';
+import { useConnection } from '../../presentation/hooks/useConnection';
 
 type TabBarRenderProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -18,6 +19,7 @@ const tabByRoute = Object.fromEntries(
 
 function RouterTabBar({ state, navigateToTab }: TabBarRenderProps) {
   const router = useRouter();
+  const connection = useConnection();
   const currentRoute = state.routes[state.index]?.name ?? 'index';
 
   const selectTab = (key: TabKey) => {
@@ -30,6 +32,7 @@ function RouterTabBar({ state, navigateToTab }: TabBarRenderProps) {
       activeKey={tabByRoute[currentRoute] ?? 'inicio'}
       onSelect={selectTab}
       onCreate={() => router.push('/nova-compra')}
+      createDisabled={!connection.online}
     />
   );
 }

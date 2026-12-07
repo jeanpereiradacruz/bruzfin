@@ -7,6 +7,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  datasource:
+    hikari:
+      data-source-properties:
+        # O DETAIL de uma restrição violada traz a linha inteira (nomes e valores): fora das exceções e dos logs.
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:

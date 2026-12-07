@@ -3,20 +3,25 @@ package com.bruzfin.api.transactions.adapter.in.module;
 import com.bruzfin.api.accounts.AccountMovements;
 import com.bruzfin.api.catalog.CategoryEntries;
 import com.bruzfin.api.household.HouseholdDataProbe;
+import com.bruzfin.api.shared.tenancy.AccessScope;
+import com.bruzfin.api.transactions.TransactionQueries;
 import com.bruzfin.api.transactions.application.port.out.TransactionRepository;
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 /**
- * O que os outros módulos perguntam aos lançamentos: saldo das contas, lançamentos por categoria e se o lar tem
- * dados.
+ * O que os outros módulos perguntam aos lançamentos: saldo das contas, lançamentos por categoria, os do mês (resumo)
+ * e se o lar tem dados.
  */
 @PrimaryAdapter
-public final class EntryModuleAdapters implements AccountMovements, CategoryEntries, HouseholdDataProbe {
+public final class EntryModuleAdapters implements AccountMovements, CategoryEntries, HouseholdDataProbe,
+        TransactionQueries {
 
     private final TransactionRepository entries;
 
@@ -37,6 +42,14 @@ public final class EntryModuleAdapters implements AccountMovements, CategoryEntr
     @Override
     public void move(UUID householdId, UUID fromCategoryId, UUID toCategoryId) {
         entries.moveCategory(householdId, fromCategoryId, toCategoryId);
+    }
+
+    @Override
+    public List<EntryAmount> month(AccessScope viewer, YearMonth month) {
+        if (viewer.household().isEmpty()) {
+            return List.of();
+        }
+        return entries.amounts(viewer, month);
     }
 
     @Override

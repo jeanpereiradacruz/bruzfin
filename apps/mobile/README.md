@@ -87,10 +87,25 @@ Configurações → **Lar**: nome do lar (editável), membros e papel de cada um
 core; a API é chamada pelo `ApiHouseholdGateway`. Ao entrar ou renomear, o lar guardado na sessão
 (Keystore) é atualizado.
 
+## Contas e cartões
+
+Aba **Contas** (`AccountsScreen`): um card por conta ou cartão. A conta mostra o saldo atual; o cartão
+mostra o limite e o próximo fechamento ("Fecha em 10/11"; dia 31 em mês curto vira o último dia,
+calculado no `@bruzfin/core`). O "+" e o toque num card abrem o formulário (`/conta` e
+`/conta?id=...`, `AccountFormScreen`):
+
+- tipo, nome, saldo atual (conta) ou limite, dias de fechamento e vencimento e a conta que paga a
+  fatura (cartão), **visibilidade** (Compartilhada · Só minha) e "Somar no saldo da tela Início";
+- o formulário só oferece para pagar a fatura as contas que todos que veem o cartão também veem;
+  editando, conta não vira cartão e só quem criou muda a visibilidade (regras da API);
+- valores digitados em pt-BR viram centavos (`Money`) e vão para a API como texto decimal, sem float;
+  `validateAccountForm` (core) mostra o erro no campo antes de ir à rede;
+- excluir pede confirmação. A lista de lançamentos de cada conta chega na fase 6.
+
 ## E2E (Maestro)
 
 ```bash
-maestro test .maestro      # cadastro, login, recuperar senha, cancelamento, continuar logado e sair; precisa do ambiente local e do dev build
+maestro test .maestro      # cadastro, login, recuperar senha, cancelamento, continuar logado, sair e contas; precisa do ambiente local e do dev build
 ```
 
 - Os fluxos abrem o app pelos subfluxos de `.maestro/subflows/`, que conectam o dev build ao Metro em

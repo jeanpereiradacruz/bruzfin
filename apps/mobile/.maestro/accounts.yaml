@@ -1,0 +1,60 @@
+# E2E: criar, editar e excluir uma conta na aba Contas.
+# Mesmos pré-requisitos de login.yaml (API local com a migração V4).
+appId: com.bruzfin.app
+name: Contas e cartões
+tags: [accounts]
+---
+- runFlow: login.yaml
+# Nome único: execuções anteriores interrompidas não confundem o fluxo.
+- evalScript: ${output.accountName = 'Conta E2E ' + (Date.now() % 100000)}
+- tapOn: "Contas"
+- extendedWaitUntil:
+    visible: "Nova conta ou cartão|Adicionar conta ou cartão"
+    timeout: 20000
+- tapOn: "Nova conta ou cartão|Adicionar conta ou cartão"
+- extendedWaitUntil:
+    visible: "Saldo atual"
+    timeout: 10000
+- tapOn:
+    id: "account-name"
+- inputText: ${output.accountName}
+- tapOn:
+    id: "account-balance"
+- inputText: "1234,56"
+- hideKeyboard
+- tapOn:
+    id: "account-save"
+# Volta para a lista com o card novo.
+- extendedWaitUntil:
+    visible: "${output.accountName}.*R\\$ 1\\.234,56.*"
+    timeout: 20000
+# Editar: troca o saldo e torna "Só minha".
+- tapOn: "${output.accountName}.*"
+- extendedWaitUntil:
+    visible: "Editar conta"
+    timeout: 10000
+- tapOn:
+    id: "account-balance"
+- eraseText: 20
+- inputText: "−10,00"
+- hideKeyboard
+- tapOn:
+    id: "account-visibility-PRIVATE"
+- tapOn:
+    id: "account-save"
+- extendedWaitUntil:
+    visible: "${output.accountName}.*− R\\$ 10,00.*Só minha"
+    timeout: 20000
+# Excluir com confirmação.
+- tapOn: "${output.accountName}.*"
+- scrollUntilVisible:
+    element:
+      id: "account-delete"
+- tapOn:
+    id: "account-delete"
+- assertVisible: "Isso não pode ser desfeito."
+- tapOn:
+    id: "account-delete-confirm"
+- extendedWaitUntil:
+    notVisible: "${output.accountName}.*"
+    timeout: 20000

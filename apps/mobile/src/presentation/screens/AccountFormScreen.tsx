@@ -17,9 +17,11 @@ import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useDependencies } from '../../composition/AppProviders';
-import { Choice, Field, Input } from '../components/form';
+import { Choice, Field, Input, OfflineNotice } from '../components/form';
 import { Icon } from '../components/icons';
+import { OfflineBanner } from '../components/OfflineBanner';
 import { useAccounts } from '../hooks/useAccounts';
+import { useConnection } from '../hooks/useConnection';
 
 const VISIBILITY_HINTS: Record<AccountVisibility, string> = {
   SHARED: 'Todos do lar veem e podem editar.',
@@ -99,6 +101,7 @@ export function AccountFormScreen() {
           {title}
         </Text>
       </View>
+      <OfflineBanner />
       {body}
     </View>
   );
@@ -121,6 +124,7 @@ function AccountForm({
   const [errors, setErrors] = useState<AccountFormErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const offline = !useConnection().online;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const isCard = isCardType(form.type);
@@ -381,14 +385,18 @@ function AccountForm({
         </View>
       ) : (
         <>
+          {offline ? <OfflineNotice /> : null}
           <Pressable
             testID="account-save"
             accessibilityRole="button"
             accessibilityLabel={editing ? 'Salvar alterações' : `Adicionar ${noun}`}
-            accessibilityState={{ disabled: busy, busy }}
-            disabled={busy}
+            accessibilityState={{ disabled: busy || offline, busy }}
+            disabled={busy || offline}
             onPress={() => void save()}
-            style={({ pressed }) => [styles.primaryButton, (pressed || busy) && styles.dimmed]}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              (pressed || busy || offline) && styles.dimmed,
+            ]}
           >
             {busy ? (
               <ActivityIndicator color={theme.colors.onBrand} />
@@ -402,8 +410,10 @@ function AccountForm({
             <Pressable
               testID="account-delete"
               accessibilityRole="button"
+              accessibilityState={{ disabled: offline }}
+              disabled={offline}
               onPress={() => setConfirmingDelete(true)}
-              style={({ pressed }) => [styles.textButton, pressed && styles.dimmed]}
+              style={({ pressed }) => [styles.textButton, (pressed || offline) && styles.dimmed]}
             >
               <Text style={styles.dangerText}>Excluir {noun}</Text>
             </Pressable>

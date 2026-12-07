@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { OfflineBanner } from './OfflineBanner';
 
 type ScreenProps = {
   readonly title: string;
@@ -23,6 +24,7 @@ export function Screen({ title, subtitle, headerRight, children }: ScreenProps) 
         </View>
         {headerRight}
       </View>
+      <OfflineBanner />
       <View style={styles.content}>{children}</View>
     </View>
   );

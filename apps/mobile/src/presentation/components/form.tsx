@@ -8,7 +8,9 @@ import {
   View,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { useConnection } from '../hooks/useConnection';
 import { Icon } from './icons';
+import { OfflineBanner } from './OfflineBanner';
 
 /** Peças dos formulários (contas, categorias, estabelecimentos), com toques ≥ 44px. */
 
@@ -25,20 +27,23 @@ export function FormHeader({
 }) {
   const { theme } = useUnistyles();
   return (
-    <View style={styles.header}>
-      <Pressable
-        testID={backTestID}
-        accessibilityRole="button"
-        accessibilityLabel={backLabel}
-        onPress={onBack}
-        style={styles.back}
-      >
-        <Icon name="back" color={theme.colors.ink} />
-      </Pressable>
-      <Text accessibilityRole="header" style={styles.title}>
-        {title}
-      </Text>
-    </View>
+    <>
+      <View style={styles.header}>
+        <Pressable
+          testID={backTestID}
+          accessibilityRole="button"
+          accessibilityLabel={backLabel}
+          onPress={onBack}
+          style={styles.back}
+        >
+          <Icon name="back" color={theme.colors.ink} />
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
+      </View>
+      <OfflineBanner />
+    </>
   );
 }
 
@@ -128,34 +133,55 @@ export function Choice({
   );
 }
 
+/**
+ * Botão principal (salvar). Sem conexão com o servidor fica desabilitado com explicação: lançar e editar offline
+ * ficam para depois. `requiresConnection={false}` para botões que só navegam.
+ */
 export function PrimaryButton({
   testID,
   label,
   busy = false,
+  requiresConnection = true,
   onPress,
 }: {
   readonly testID: string;
   readonly label: string;
   readonly busy?: boolean;
+  readonly requiresConnection?: boolean;
   readonly onPress: () => void;
 }) {
   const { theme } = useUnistyles();
+  const connected = useConnection().online;
+  const offline = requiresConnection && !connected;
+  const disabled = busy || offline;
   return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: busy, busy }}
-      disabled={busy}
-      onPress={onPress}
-      style={({ pressed }) => [styles.primaryButton, (pressed || busy) && styles.dimmed]}
-    >
-      {busy ? (
-        <ActivityIndicator color={theme.colors.onBrand} />
-      ) : (
-        <Text style={styles.primaryLabel}>{label}</Text>
-      )}
-    </Pressable>
+    <>
+      {offline ? <OfflineNotice /> : null}
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled, busy }}
+        disabled={disabled}
+        onPress={onPress}
+        style={({ pressed }) => [styles.primaryButton, (pressed || disabled) && styles.dimmed]}
+      >
+        {busy ? (
+          <ActivityIndicator color={theme.colors.onBrand} />
+        ) : (
+          <Text style={styles.primaryLabel}>{label}</Text>
+        )}
+      </Pressable>
+    </>
+  );
+}
+
+/** Explicação ao lado de um botão desabilitado por falta de conexão. */
+export function OfflineNotice() {
+  return (
+    <Text testID="offline-notice" style={styles.hint}>
+      Sem conexão com o servidor: dá para ver, mas salvar e excluir só quando ele voltar.
+    </Text>
   );
 }
 
@@ -195,12 +221,15 @@ export function DangerTextButton({
   readonly label: string;
   readonly onPress: () => void;
 }) {
+  const offline = !useConnection().online;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      accessibilityState={{ disabled: offline }}
+      disabled={offline}
       onPress={onPress}
-      style={({ pressed }) => [styles.textButton, pressed && styles.dimmed]}
+      style={({ pressed }) => [styles.textButton, (pressed || offline) && styles.dimmed]}
     >
       <Text style={styles.dangerText}>{label}</Text>
     </Pressable>

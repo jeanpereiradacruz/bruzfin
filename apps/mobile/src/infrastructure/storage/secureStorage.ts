@@ -22,6 +22,8 @@ export const SECURE_KEYS = {
   session: 'bruzfin.session.v1',
   pendingRevocations: 'bruzfin.pending-revocations.v1',
   appLock: 'bruzfin.app-lock.v1',
+  /** Chave AES-256 do cache offline (os dados ficam em arquivos, cifrados com ela). */
+  offlineCacheKey: 'bruzfin.offline-cache-key.v1',
 } as const;
 
 const sessionSchema = z.object({

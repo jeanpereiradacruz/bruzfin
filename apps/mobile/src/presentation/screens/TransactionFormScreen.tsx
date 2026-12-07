@@ -140,6 +140,7 @@ export function TransactionFormScreen() {
         <PrimaryButton
           testID="transaction-form-new-account"
           label="Cadastrar conta"
+          requiresConnection={false}
           onPress={() => router.replace('/conta')}
         />
       </View>

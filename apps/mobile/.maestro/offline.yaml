@@ -1,0 +1,36 @@
+# E2E: leitura offline (KAN-40). Abre o Início com dados, corta a rede e confere o aviso e os dados guardados.
+# Precisa de um aparelho falando com a API pela rede (Tailscale Funnel): com `adb reverse` para a API local o
+# modo avião não corta a conexão — nesse caso pare a API (`docker compose stop api`) no lugar do modo avião.
+appId: com.bruzfin.app
+name: Leitura offline
+tags: [offline]
+---
+- runFlow: login.yaml
+- extendedWaitUntil:
+    visible: "Saldo do mês.*"
+    timeout: 20000
+# Visita as telas para o cache guardar o que elas mostram.
+- tapOn: "Contas"
+- extendedWaitUntil:
+    visible: ".*lançamento.*"
+    timeout: 20000
+- tapOn: "Início"
+- setAirplaneMode: enabled
+- tapOn: "Contas"
+- tapOn: "Início"
+- extendedWaitUntil:
+    visible: "Sem conexão · atualizado.*"
+    timeout: 30000
+- assertVisible: "Saldo do mês.*"
+# Lançar fica bloqueado com explicação.
+- tapOn:
+    id: "tab-nova-compra"
+- assertVisible:
+    id: "offline-notice"
+- tapOn:
+    id: "transaction-form-close"
+# Rede de volta: o aviso some sozinho.
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible: "Sem conexão · atualizado.*"
+    timeout: 60000

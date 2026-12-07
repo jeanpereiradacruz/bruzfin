@@ -2,6 +2,7 @@ import type { Account, AccountError } from '@bruzfin/core';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useDependencies } from '../../composition/AppProviders';
+import { onReconnect } from './useConnection';
 
 export type AccountsState =
   | { readonly status: 'loading' }
@@ -13,7 +14,7 @@ export function useAccounts(): {
   readonly state: AccountsState;
   readonly reload: () => Promise<void>;
 } {
-  const { accounts: service } = useDependencies();
+  const { accounts: service, connection } = useDependencies();
   const [state, setState] = useState<AccountsState>({ status: 'loading' });
   const active = useRef(false);
   const loaded = useRef(false);
@@ -35,10 +36,13 @@ export function useAccounts(): {
     useCallback(() => {
       active.current = true;
       void reload();
+      // O servidor voltou: troca o que veio do cache pelo dado atual.
+      const stop = onReconnect(connection, () => void reload());
       return () => {
         active.current = false;
+        stop();
       };
-    }, [reload]),
+    }, [reload, connection]),
   );
 
   return { state, reload };

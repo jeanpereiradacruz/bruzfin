@@ -2,6 +2,7 @@ import { configureApiClient } from '@bruzfin/api-client';
 import {
   AccountService,
   AppLock,
+  CatalogService,
   HouseholdService,
   InMemorySessionStore,
   SessionManager,
@@ -9,6 +10,7 @@ import {
   SignIn,
 } from '@bruzfin/core';
 import { ApiAccountGateway } from '../infrastructure/api/ApiAccountGateway';
+import { ApiCatalogGateway } from '../infrastructure/api/ApiCatalogGateway';
 import { ApiCurrentUserGateway } from '../infrastructure/api/ApiCurrentUserGateway';
 import { ApiHouseholdGateway } from '../infrastructure/api/ApiHouseholdGateway';
 import { ExpoAuthSessionGateway } from '../infrastructure/auth/ExpoAuthSessionGateway';
@@ -40,6 +42,19 @@ export type AppDependencies = {
   readonly household: Pick<HouseholdService, 'load' | 'rename' | 'createInvite' | 'acceptInvite'>;
   /** Contas e cartões: listar, salvar (criar ou editar) e excluir. */
   readonly accounts: Pick<AccountService, 'list' | 'save' | 'remove'>;
+  /** Cadastros do lar: categorias, estabelecimentos e tags. */
+  readonly catalog: Pick<
+    CatalogService,
+    | 'categories'
+    | 'saveCategory'
+    | 'removeCategory'
+    | 'merchants'
+    | 'saveMerchant'
+    | 'removeMerchant'
+    | 'tags'
+    | 'saveTag'
+    | 'removeTag'
+  >;
   /** Ao abrir o app: restaura a sessão do Keystore (renovando se venceu) e prepara o bloqueio. */
   readonly bootstrap: () => Promise<void>;
 };
@@ -83,6 +98,7 @@ export const createAppDependencies = (): AppDependencies => {
     appLock,
     household: new HouseholdService(new ApiHouseholdGateway(), sessionManager),
     accounts: new AccountService(new ApiAccountGateway()),
+    catalog: new CatalogService(new ApiCatalogGateway()),
     bootstrap: async () => {
       await sessionManager.restore();
       await appLock.initialize();

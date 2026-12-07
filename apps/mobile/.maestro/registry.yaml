@@ -1,0 +1,62 @@
+# E2E: na aba Cadastros, criar uma categoria e um estabelecimento com tag, depois excluir os dois.
+# Mesmos pré-requisitos de login.yaml (API local com a migração V5).
+appId: com.bruzfin.app
+name: Cadastros
+tags: [registry]
+---
+- runFlow: login.yaml
+# Nomes únicos: execuções anteriores interrompidas não confundem o fluxo.
+- evalScript: ${output.suffix = String(Date.now() % 100000)}
+- tapOn: "Cadastros"
+- extendedWaitUntil:
+    visible: "▼ Saídas"
+    timeout: 20000
+# Categoria nova com limite.
+- tapOn: "Nova categoria"
+- tapOn:
+    id: "category-name"
+- inputText: "Pets ${output.suffix}"
+- tapOn:
+    id: "category-limit"
+- inputText: "300"
+- hideKeyboard
+- tapOn:
+    id: "category-save"
+- extendedWaitUntil:
+    visible: "Pets ${output.suffix}.*limite R\\$ 300,00.*"
+    timeout: 20000
+# Estabelecimento nessa categoria, com uma tag nova.
+- tapOn:
+    id: "registry-section-merchants"
+- tapOn: "Novo estabelecimento"
+- tapOn:
+    id: "merchant-name"
+- inputText: "Pet Shop ${output.suffix}"
+- hideKeyboard
+- tapOn: "Pets ${output.suffix}"
+- tapOn:
+    id: "merchant-new-tag"
+- inputText: "racao"
+- tapOn:
+    id: "merchant-add-tag"
+- hideKeyboard
+- tapOn:
+    id: "merchant-save"
+- extendedWaitUntil:
+    visible: "Pet Shop ${output.suffix}.*#racao.*"
+    timeout: 20000
+# Exclui o estabelecimento e a categoria (movendo para Lazer).
+- tapOn: "Pet Shop ${output.suffix}.*"
+- tapOn:
+    id: "merchant-delete"
+- tapOn: "Excluir estabelecimento"
+- tapOn:
+    id: "registry-section-categories"
+- tapOn: "Pets ${output.suffix}.*"
+- tapOn:
+    id: "category-delete"
+- tapOn: "Lazer"
+- tapOn: "Excluir categoria"
+- extendedWaitUntil:
+    notVisible: "Pets ${output.suffix}.*"
+    timeout: 20000

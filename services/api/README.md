@@ -27,6 +27,7 @@ O módulo `about` (`GET /api/v1/about`) é o exemplo de referência. Módulos at
 | `identity` | usuário da API, criado no primeiro acesso a partir do token (`GET /api/v1/me`); publica `UserProvisioned` e preenche o escopo de acesso de cada requisição |
 | `household` | lar (monitoramento de conta compartilhado): lar automático, membros, convites (`/api/v1/household`) |
 | `accounts` | contas e cartões do lar, Compartilhada ou Só minha (`/api/v1/accounts`); implementa `HouseholdDataProbe` |
+| `catalog` | cadastros do lar: categorias, estabelecimentos e tags (`/api/v1/categories`, `/merchants`, `/tags`); implementa `HouseholdDataProbe` |
 | `about` | nome e versão da API |
 | `platform` | técnico, sem regra de negócio: segurança (Resource Server), rate limit, OpenAPI, health check do Kafka, transações com Row-Level Security |
 | `shared` | núcleo compartilhado (aberto): `UuidV7`, escopo de acesso (`AccessScope`) |
@@ -54,7 +55,8 @@ A identidade não conhece o módulo do lar.
   senão o aceite é recusado. 5 códigos errados em 15 minutos bloqueiam o usuário por esse tempo
   (contador no Valkey; sem Valkey o aceite falha).
 - Erros do lar vêm em Problem Details com `code` estável (`household.invite-expired`, ...).
-- **RLS**: `household`, `household_member`, `household_invite` e `account` têm `FORCE ROW LEVEL SECURITY`.
+- **RLS**: `household`, `household_member`, `household_invite`, `account`, `category`, `merchant`, `tag` e
+  `merchant_tag` têm `FORCE ROW LEVEL SECURITY`.
   Cada transação informa `app.user_id` e `app.household_id` com `SET LOCAL`: o
   `RowLevelSecurityTransactionManager` faz isso a partir do `AccessScopeHolder` (preenchido depois
   da autenticação), e os casos de uso do lar também o fazem pela porta `DataScope`. Sem escopo,
@@ -77,6 +79,23 @@ A identidade não conhece o módulo do lar.
   no domínio; até 50 contas e cartões visíveis por usuário. Erros com `code` estável (`account.pays-a-card`, ...).
 - O DETAIL de uma restrição violada traz a linha inteira: fica fora das exceções
   (`logServerErrorDetail=false` no driver) e do log do PostgreSQL (`log_error_verbosity=terse` no compose).
+
+## Cadastros (categorias, estabelecimentos e tags)
+
+- Tudo é do lar: todos os membros veem e editam. A RLS (migração V5) filtra por `household_id`, e as chaves
+  estrangeiras compostas `(id, household_id)` impedem um estabelecimento de apontar para categoria ou tag de
+  outro lar.
+- **Categoria**: tipo `EXPENSE` (Saídas), `INCOME` (Entradas) ou `TRANSFER` (Não conta nos gastos: transferência
+  entre contas e pagamento de fatura, fora dos totais e dos gráficos), ícone de uma lista fixa e limite mensal
+  opcional (só Saídas). O lar recebe as **categorias padrão na primeira listagem** (`ON CONFLICT DO NOTHING`
+  para listagens simultâneas). Excluir exige `moveTo` (outra categoria do mesmo tipo), que recebe os
+  estabelecimentos; sempre sobra uma categoria de cada tipo. Até 100 por lar.
+- **Estabelecimento**: nome, nome no extrato (a importação compara pela forma sem acentos e em maiúsculas,
+  única no lar), categoria e até 10 tags padrão; tags novas são criadas junto. Até 2.000 por lar.
+- **Tag**: minúsculas sem acento, números e hífens (`#Compras do Mês` vira `compras-do-mes`), com a contagem de
+  usos. Excluir tira a tag dos estabelecimentos; o "Desfazer" do app só envia a exclusão depois do prazo. Até 500.
+- Nomes únicos no lar sem diferenciar maiúsculas (índices únicos; a violação vira `catalog.*-name-taken`).
+- Estabelecimentos e tags contam como dados do lar no convite; as categorias padrão, não.
 
 ## Regras verificadas no build
 
@@ -109,10 +128,14 @@ A identidade não conhece o módulo do lar.
 | `GET /api/v1/accounts` | contas e cartões que o usuário vê, na ordem de criação |
 | `POST /api/v1/accounts` | cria conta ou cartão (201 com `Location`) |
 | `GET/PUT/DELETE /api/v1/accounts/{id}` | lê, altera ou exclui (204); a privada de outro membro responde 404 |
+| `GET/POST /api/v1/categories` | categorias do lar (cria as padrão no primeiro acesso) / cria |
+| `PUT /api/v1/categories/{id}` · `DELETE …?moveTo=` | altera / exclui movendo para outra do mesmo tipo |
+| `GET/POST /api/v1/merchants` · `PUT/DELETE /api/v1/merchants/{id}` | estabelecimentos com categoria e tags padrão |
+| `GET/POST /api/v1/tags` · `PUT/DELETE /api/v1/tags/{id}` | tags com contagem de uso |
 | `GET /api/v1/about` | nome e versão da API |
 | `GET /actuator/health` | health check (com probes `liveness`/`readiness`); no profile `local` mostra `db`, `redis` (Valkey) e `kafka` |
 | `GET /v3/api-docs` | contrato OpenAPI (usado pelo orval para gerar o cliente do app); sem token só no profile `local` |
 
 ## Banco
 
-Migrações Flyway em `src/main/resources/db/migration`. `V1` cria a tabela `event_publication` do registro de eventos do Spring Modulith (Transactional Outbox); `V2` cria `app_user` (id UUIDv7, `keycloak_sub` único, email, nome); `V3` cria o lar, os membros e os convites com as políticas de RLS e dá um lar a quem já existia. O Hibernate só valida o schema (`ddl-auto: validate`).
+Migrações Flyway em `src/main/resources/db/migration`. `V1` cria a tabela `event_publication` do registro de eventos do Spring Modulith (Transactional Outbox); `V2` cria `app_user` (id UUIDv7, `keycloak_sub` único, email, nome); `V3` cria o lar, os membros e os convites com as políticas de RLS e dá um lar a quem já existia; `V4` cria as contas e cartões; `V5` os cadastros (categorias, estabelecimentos, tags). O Hibernate só valida o schema (`ddl-auto: validate`).

@@ -5,6 +5,139 @@
  * OpenAPI spec version: v1
  */
 import { bruzfinFetch } from '../http';
+export interface TagRequest {
+  /**
+     * Nome da tag, sem #
+     * @minLength 0
+     * @maxLength 40
+     */
+  name: string;
+}
+
+export interface TagResponse {
+  id: string;
+  name: string;
+  /** Quantos estabelecimentos usam a tag */
+  usage: number;
+}
+
+export interface MerchantRequest {
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  name: string;
+  /**
+     * Como aparece no extrato do banco (para reconhecer na importação)
+     * @minLength 0
+     * @maxLength 60
+     */
+  statementName?: string;
+  categoryId: string;
+  /**
+     * @minItems 0
+     * @maxItems 10
+     * @items.minLength 0
+     * @items.maxLength 40
+     */
+  tags?: string[];
+}
+
+export interface MerchantResponse {
+  id: string;
+  name: string;
+  statementName?: string;
+  categoryId: string;
+  tags: string[];
+}
+
+/**
+ * EXPENSE (Saídas), INCOME (Entradas) ou TRANSFER (Não conta nos gastos)
+ */
+export type CategoryRequestKind = typeof CategoryRequestKind[keyof typeof CategoryRequestKind];
+
+
+export const CategoryRequestKind = {
+  EXPENSE: 'EXPENSE',
+  INCOME: 'INCOME',
+  TRANSFER: 'TRANSFER',
+} as const;
+
+export type CategoryRequestIcon = typeof CategoryRequestIcon[keyof typeof CategoryRequestIcon];
+
+
+export const CategoryRequestIcon = {
+  HOME: 'HOME',
+  FOOD: 'FOOD',
+  CAR: 'CAR',
+  HEALTH: 'HEALTH',
+  FUN: 'FUN',
+  SHIRT: 'SHIRT',
+  BOOK: 'BOOK',
+  GRAD: 'GRAD',
+  GIFT: 'GIFT',
+  PLANE: 'PLANE',
+  WALLET: 'WALLET',
+  BOLT: 'BOLT',
+  SWAP: 'SWAP',
+  OTHER: 'OTHER',
+} as const;
+
+export interface CategoryRequest {
+  /**
+     * @minLength 0
+     * @maxLength 40
+     */
+  name: string;
+  /** EXPENSE (Saídas), INCOME (Entradas) ou TRANSFER (Não conta nos gastos) */
+  kind: CategoryRequestKind;
+  icon: CategoryRequestIcon;
+  /**
+     * Limite mensal (só Saídas)
+     * @pattern ^\d{1,12}(\.\d{1,2})?$
+     */
+  monthlyLimit?: string;
+}
+
+export type CategoryResponseKind = typeof CategoryResponseKind[keyof typeof CategoryResponseKind];
+
+
+export const CategoryResponseKind = {
+  EXPENSE: 'EXPENSE',
+  INCOME: 'INCOME',
+  TRANSFER: 'TRANSFER',
+} as const;
+
+export type CategoryResponseIcon = typeof CategoryResponseIcon[keyof typeof CategoryResponseIcon];
+
+
+export const CategoryResponseIcon = {
+  HOME: 'HOME',
+  FOOD: 'FOOD',
+  CAR: 'CAR',
+  HEALTH: 'HEALTH',
+  FUN: 'FUN',
+  SHIRT: 'SHIRT',
+  BOOK: 'BOOK',
+  GRAD: 'GRAD',
+  GIFT: 'GIFT',
+  PLANE: 'PLANE',
+  WALLET: 'WALLET',
+  BOLT: 'BOLT',
+  SWAP: 'SWAP',
+  OTHER: 'OTHER',
+} as const;
+
+export interface CategoryResponse {
+  id: string;
+  name: string;
+  kind: CategoryResponseKind;
+  icon: CategoryResponseIcon;
+  /** Limite mensal em reais (texto decimal) */
+  monthlyLimit?: string;
+  merchantCount: number;
+}
+
 export type AccountRequestType = typeof AccountRequestType[keyof typeof AccountRequestType];
 
 
@@ -211,12 +344,461 @@ export interface About {
 export interface Problem {
   /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
   code?: string;
-  title: string;
-  instance?: string;
-  detail?: string;
-  type?: string;
   status: number;
+  type?: string;
+  detail?: string;
+  instance?: string;
+  title: string;
 }
+
+export type DeleteCategoryParams = {
+/**
+ * Categoria que recebe os estabelecimentos e lançamentos
+ */
+moveTo?: string;
+};
+
+export type renameTagResponse200 = {
+  data: TagResponse
+  status: 200
+}
+
+export type renameTagResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type renameTagResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type renameTagResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type renameTagResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type renameTagResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type renameTagResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type renameTagResponseSuccess = (renameTagResponse200) & {
+  headers: Headers;
+};
+export type renameTagResponseError = (renameTagResponse400 | renameTagResponse401 | renameTagResponse403 | renameTagResponse404 | renameTagResponse409 | renameTagResponse429) & {
+  headers: Headers;
+};
+
+export type renameTagResponse = (renameTagResponseSuccess | renameTagResponseError)
+
+export const getRenameTagUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/tags/${id}`
+}
+
+/**
+ * @summary Renomeia uma tag
+ */
+export const renameTag = async (id: string,
+    tagRequest: TagRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<renameTagResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<renameTagResponse>(getRenameTagUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tagRequest)
+  }
+);}
+
+
+
+export type deleteTagResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteTagResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type deleteTagResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type deleteTagResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type deleteTagResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type deleteTagResponseSuccess = (deleteTagResponse204) & {
+  headers: Headers;
+};
+export type deleteTagResponseError = (deleteTagResponse401 | deleteTagResponse403 | deleteTagResponse404 | deleteTagResponse429) & {
+  headers: Headers;
+};
+
+export type deleteTagResponse = (deleteTagResponseSuccess | deleteTagResponseError)
+
+export const getDeleteTagUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/tags/${id}`
+}
+
+/**
+ * @summary Exclui a tag e a tira dos estabelecimentos
+ */
+export const deleteTag = async (id: string, options?: Parameters<typeof bruzfinFetch>[1]): Promise<deleteTagResponse> => {
+
+  return bruzfinFetch<deleteTagResponse>(getDeleteTagUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type updateMerchantResponse200 = {
+  data: MerchantResponse
+  status: 200
+}
+
+export type updateMerchantResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type updateMerchantResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type updateMerchantResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type updateMerchantResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type updateMerchantResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type updateMerchantResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type updateMerchantResponseSuccess = (updateMerchantResponse200) & {
+  headers: Headers;
+};
+export type updateMerchantResponseError = (updateMerchantResponse400 | updateMerchantResponse401 | updateMerchantResponse403 | updateMerchantResponse404 | updateMerchantResponse409 | updateMerchantResponse429) & {
+  headers: Headers;
+};
+
+export type updateMerchantResponse = (updateMerchantResponseSuccess | updateMerchantResponseError)
+
+export const getUpdateMerchantUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/merchants/${id}`
+}
+
+/**
+ * @summary Altera um estabelecimento
+ */
+export const updateMerchant = async (id: string,
+    merchantRequest: MerchantRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<updateMerchantResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<updateMerchantResponse>(getUpdateMerchantUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(merchantRequest)
+  }
+);}
+
+
+
+export type deleteMerchantResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteMerchantResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type deleteMerchantResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type deleteMerchantResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type deleteMerchantResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type deleteMerchantResponseSuccess = (deleteMerchantResponse204) & {
+  headers: Headers;
+};
+export type deleteMerchantResponseError = (deleteMerchantResponse401 | deleteMerchantResponse403 | deleteMerchantResponse404 | deleteMerchantResponse429) & {
+  headers: Headers;
+};
+
+export type deleteMerchantResponse = (deleteMerchantResponseSuccess | deleteMerchantResponseError)
+
+export const getDeleteMerchantUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/merchants/${id}`
+}
+
+/**
+ * @summary Exclui um estabelecimento
+ */
+export const deleteMerchant = async (id: string, options?: Parameters<typeof bruzfinFetch>[1]): Promise<deleteMerchantResponse> => {
+
+  return bruzfinFetch<deleteMerchantResponse>(getDeleteMerchantUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type updateCategoryResponse200 = {
+  data: CategoryResponse
+  status: 200
+}
+
+export type updateCategoryResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type updateCategoryResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type updateCategoryResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type updateCategoryResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type updateCategoryResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type updateCategoryResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type updateCategoryResponseSuccess = (updateCategoryResponse200) & {
+  headers: Headers;
+};
+export type updateCategoryResponseError = (updateCategoryResponse400 | updateCategoryResponse401 | updateCategoryResponse403 | updateCategoryResponse404 | updateCategoryResponse409 | updateCategoryResponse429) & {
+  headers: Headers;
+};
+
+export type updateCategoryResponse = (updateCategoryResponseSuccess | updateCategoryResponseError)
+
+export const getUpdateCategoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/categories/${id}`
+}
+
+/**
+ * @summary Altera uma categoria
+ */
+export const updateCategory = async (id: string,
+    categoryRequest: CategoryRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<updateCategoryResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<updateCategoryResponse>(getUpdateCategoryUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(categoryRequest)
+  }
+);}
+
+
+
+export type deleteCategoryResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteCategoryResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type deleteCategoryResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type deleteCategoryResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type deleteCategoryResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type deleteCategoryResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type deleteCategoryResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type deleteCategoryResponseSuccess = (deleteCategoryResponse204) & {
+  headers: Headers;
+};
+export type deleteCategoryResponseError = (deleteCategoryResponse400 | deleteCategoryResponse401 | deleteCategoryResponse403 | deleteCategoryResponse404 | deleteCategoryResponse409 | deleteCategoryResponse429) & {
+  headers: Headers;
+};
+
+export type deleteCategoryResponse = (deleteCategoryResponseSuccess | deleteCategoryResponseError)
+
+export const getDeleteCategoryUrl = (id: string,
+    params?: DeleteCategoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/categories/${id}?${stringifiedParams}` : `/api/v1/categories/${id}`
+}
+
+/**
+ * @summary Exclui a categoria, movendo estabelecimentos e lançamentos para outra do mesmo tipo
+ */
+export const deleteCategory = async (id: string,
+    params?: DeleteCategoryParams, options?: Parameters<typeof bruzfinFetch>[1]): Promise<deleteCategoryResponse> => {
+
+  return bruzfinFetch<deleteCategoryResponse>(getDeleteCategoryUrl(id,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
 
 export type getAccountResponse200 = {
   data: Account
@@ -422,6 +1004,271 @@ export const deleteAccount = async (id: string, options?: Parameters<typeof bruz
 
 
 
+export type listTagsResponse200 = {
+  data: TagResponse[]
+  status: 200
+}
+
+export type listTagsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type listTagsResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type listTagsResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type listTagsResponseSuccess = (listTagsResponse200) & {
+  headers: Headers;
+};
+export type listTagsResponseError = (listTagsResponse401 | listTagsResponse403 | listTagsResponse429) & {
+  headers: Headers;
+};
+
+export type listTagsResponse = (listTagsResponseSuccess | listTagsResponseError)
+
+export const getListTagsUrl = () => {
+
+
+
+
+  return `/api/v1/tags`
+}
+
+/**
+ * @summary Tags do lar, das mais usadas para as menos usadas
+ */
+export const listTags = async ( options?: Parameters<typeof bruzfinFetch>[1]): Promise<listTagsResponse> => {
+
+  return bruzfinFetch<listTagsResponse>(getListTagsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type createTagResponse201 = {
+  data: TagResponse
+  status: 201
+}
+
+export type createTagResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type createTagResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type createTagResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type createTagResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type createTagResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type createTagResponseSuccess = (createTagResponse201) & {
+  headers: Headers;
+};
+export type createTagResponseError = (createTagResponse400 | createTagResponse401 | createTagResponse403 | createTagResponse409 | createTagResponse429) & {
+  headers: Headers;
+};
+
+export type createTagResponse = (createTagResponseSuccess | createTagResponseError)
+
+export const getCreateTagUrl = () => {
+
+
+
+
+  return `/api/v1/tags`
+}
+
+/**
+ * @summary Cria uma tag (o nome é normalizado: "Compras do Mês" vira compras-do-mes)
+ */
+export const createTag = async (tagRequest: TagRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<createTagResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<createTagResponse>(getCreateTagUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tagRequest)
+  }
+);}
+
+
+
+export type listMerchantsResponse200 = {
+  data: MerchantResponse[]
+  status: 200
+}
+
+export type listMerchantsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type listMerchantsResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type listMerchantsResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type listMerchantsResponseSuccess = (listMerchantsResponse200) & {
+  headers: Headers;
+};
+export type listMerchantsResponseError = (listMerchantsResponse401 | listMerchantsResponse403 | listMerchantsResponse429) & {
+  headers: Headers;
+};
+
+export type listMerchantsResponse = (listMerchantsResponseSuccess | listMerchantsResponseError)
+
+export const getListMerchantsUrl = () => {
+
+
+
+
+  return `/api/v1/merchants`
+}
+
+/**
+ * @summary Estabelecimentos do lar por nome
+ */
+export const listMerchants = async ( options?: Parameters<typeof bruzfinFetch>[1]): Promise<listMerchantsResponse> => {
+
+  return bruzfinFetch<listMerchantsResponse>(getListMerchantsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type createMerchantResponse201 = {
+  data: MerchantResponse
+  status: 201
+}
+
+export type createMerchantResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type createMerchantResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type createMerchantResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type createMerchantResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type createMerchantResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type createMerchantResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type createMerchantResponseSuccess = (createMerchantResponse201) & {
+  headers: Headers;
+};
+export type createMerchantResponseError = (createMerchantResponse400 | createMerchantResponse401 | createMerchantResponse403 | createMerchantResponse404 | createMerchantResponse409 | createMerchantResponse429) & {
+  headers: Headers;
+};
+
+export type createMerchantResponse = (createMerchantResponseSuccess | createMerchantResponseError)
+
+export const getCreateMerchantUrl = () => {
+
+
+
+
+  return `/api/v1/merchants`
+}
+
+/**
+ * @summary Cria um estabelecimento; tags novas são criadas junto
+ */
+export const createMerchant = async (merchantRequest: MerchantRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<createMerchantResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<createMerchantResponse>(getCreateMerchantUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(merchantRequest)
+  }
+);}
+
+
+
 export type createHouseholdInviteResponse201 = {
   data: HouseholdInvite
   status: 201
@@ -567,6 +1414,141 @@ return bruzfinFetch<acceptHouseholdInviteResponse>(getAcceptHouseholdInviteUrl()
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(acceptHouseholdInviteRequest)
+  }
+);}
+
+
+
+export type listCategoriesResponse200 = {
+  data: CategoryResponse[]
+  status: 200
+}
+
+export type listCategoriesResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type listCategoriesResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type listCategoriesResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type listCategoriesResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type listCategoriesResponseSuccess = (listCategoriesResponse200) & {
+  headers: Headers;
+};
+export type listCategoriesResponseError = (listCategoriesResponse401 | listCategoriesResponse403 | listCategoriesResponse409 | listCategoriesResponse429) & {
+  headers: Headers;
+};
+
+export type listCategoriesResponse = (listCategoriesResponseSuccess | listCategoriesResponseError)
+
+export const getListCategoriesUrl = () => {
+
+
+
+
+  return `/api/v1/categories`
+}
+
+/**
+ * @summary Categorias do lar por tipo e nome; o lar recebe as categorias padrão no primeiro acesso
+ */
+export const listCategories = async ( options?: Parameters<typeof bruzfinFetch>[1]): Promise<listCategoriesResponse> => {
+
+  return bruzfinFetch<listCategoriesResponse>(getListCategoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type createCategoryResponse201 = {
+  data: CategoryResponse
+  status: 201
+}
+
+export type createCategoryResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type createCategoryResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type createCategoryResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type createCategoryResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type createCategoryResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type createCategoryResponseSuccess = (createCategoryResponse201) & {
+  headers: Headers;
+};
+export type createCategoryResponseError = (createCategoryResponse400 | createCategoryResponse401 | createCategoryResponse403 | createCategoryResponse409 | createCategoryResponse429) & {
+  headers: Headers;
+};
+
+export type createCategoryResponse = (createCategoryResponseSuccess | createCategoryResponseError)
+
+export const getCreateCategoryUrl = () => {
+
+
+
+
+  return `/api/v1/categories`
+}
+
+/**
+ * @summary Cria uma categoria
+ */
+export const createCategory = async (categoryRequest: CategoryRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<createCategoryResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<createCategoryResponse>(getCreateCategoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(categoryRequest)
   }
 );}
 

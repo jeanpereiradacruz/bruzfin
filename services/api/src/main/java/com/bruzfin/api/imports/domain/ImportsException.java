@@ -17,7 +17,13 @@ public class ImportsException extends RuntimeException {
         INVALID_AMOUNT("O valor precisa ser maior que zero, com no máximo duas casas decimais."),
         INVALID_DATE("Use uma data a partir de 2000 e até um ano à frente."),
         INVALID_TEXT("O texto do banco precisa ter de 1 a 200 caracteres."),
-        TOO_MANY_ITEMS("Envie até 2.000 itens de uma vez.");
+        TOO_MANY_ITEMS("Envie até 2.000 itens de uma vez."),
+        EMPTY_FILE("O arquivo está vazio."),
+        FILE_TOO_LARGE("Envie um arquivo de até 2 MB."),
+        UNSUPPORTED_FILE("Use um extrato em CSV, XLSX, XLS ou OFX."),
+        UNREADABLE_FILE("Não foi possível ler o arquivo. Exporte o extrato de novo e tente outra vez."),
+        COLUMNS_REQUIRED("Diga quais colunas têm a data, a descrição e o valor."),
+        INVALID_COLUMNS("Escolha colunas diferentes para a data, a descrição e o valor.");
 
         private final String message;
 

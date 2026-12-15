@@ -39,7 +39,8 @@ public final class ModuleReviewSources implements ReviewSources {
     @Override
     public Optional<Account> account(AccessScope viewer, UUID accountId) {
         return accounts.find(viewer, accountId)
-                .map(a -> new Account(a.id(), a.visibility() == Visibility.SHARED, a.ownerId()));
+                .map(a -> new Account(a.id(), a.visibility() == Visibility.SHARED, a.ownerId(),
+                        a.card()));
     }
 
     @Override

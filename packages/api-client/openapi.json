@@ -29,6 +29,9 @@
     "name" : "Tags",
     "description" : "Tags do lar"
   }, {
+    "name" : "Importação",
+    "description" : "Extrato do banco em CSV, XLSX ou OFX: as compras vão para \"Para revisar\""
+  }, {
     "name" : "Estabelecimentos",
     "description" : "Estabelecimentos do lar, com categoria e tags padrão"
   }, {
@@ -90,8 +93,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -100,8 +103,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -186,8 +189,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -196,8 +199,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -245,8 +248,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -255,8 +258,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -343,8 +346,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -353,8 +356,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -402,8 +405,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -412,8 +415,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -500,8 +503,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -510,8 +513,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -559,8 +562,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -569,8 +572,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -647,8 +650,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -657,8 +660,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -706,8 +709,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -716,8 +719,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -778,8 +781,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -788,8 +791,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -876,8 +879,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -886,8 +889,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -964,8 +967,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -974,8 +977,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1032,8 +1035,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1042,8 +1045,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1197,8 +1200,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1207,8 +1210,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1287,8 +1290,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1297,8 +1300,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1374,8 +1377,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1384,8 +1387,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1426,8 +1429,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1436,8 +1439,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1503,8 +1506,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1513,8 +1516,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1564,8 +1567,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1574,8 +1577,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1661,8 +1664,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1671,8 +1674,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1750,8 +1753,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1760,8 +1763,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1809,8 +1812,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1819,8 +1822,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1861,8 +1864,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1871,8 +1874,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1948,8 +1951,138 @@
               }
             }
           },
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "401" : {
             "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports" : {
+      "post" : {
+        "tags" : [ "Importação" ],
+        "summary" : "Põe as compras do extrato na fila \"Para revisar\"; reenviar o mesmo arquivo não repete nada",
+        "operationId" : "importStatement",
+        "parameters" : [ {
+          "name" : "accountId",
+          "in" : "query",
+          "description" : "Conta ou cartão do extrato",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "dateColumn",
+          "in" : "query",
+          "description" : "Coluna da data (a partir de 0); sem as três, usa as reconhecidas",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "descriptionColumn",
+          "in" : "query",
+          "description" : "Coluna da descrição",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "amountColumn",
+          "in" : "query",
+          "description" : "Coluna do valor",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "positiveIsExpense",
+          "in" : "query",
+          "description" : "Valor positivo é compra; padrão: sim em planilha de cartão, não no resto",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Resumo da importação",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Arquivo ou colunas inválidos (imports.*)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Conta não encontrada (imports.account-not-found)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413" : {
+            "description" : "Arquivo maior que 2 MB",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1960,6 +2093,91 @@
           },
           "403" : {
             "description" : "Email não confirmado ou acesso negado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/preview" : {
+      "post" : {
+        "tags" : [ "Importação" ],
+        "summary" : "Como o arquivo foi lido: colunas, primeiras linhas e as colunas reconhecidas",
+        "operationId" : "previewImport",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Prévia",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Arquivo vazio, ilegível ou de outro formato (imports.*)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2007,8 +2225,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2017,8 +2235,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2116,8 +2334,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2126,8 +2344,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2168,8 +2386,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2178,8 +2396,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2245,8 +2463,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2255,8 +2473,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2307,8 +2525,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2317,8 +2535,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2384,8 +2602,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2394,8 +2612,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2446,8 +2664,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2456,8 +2674,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2523,8 +2741,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2533,8 +2751,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2582,8 +2800,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2592,8 +2810,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2659,8 +2877,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2669,8 +2887,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2748,8 +2966,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2758,8 +2976,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2800,8 +3018,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2810,8 +3028,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2849,8 +3067,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2859,8 +3077,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2969,8 +3187,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2979,8 +3197,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3018,8 +3236,8 @@
               }
             }
           },
-          "401" : {
-            "description" : "Token ausente, inválido ou expirado",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3028,8 +3246,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "401" : {
+            "description" : "Token ausente, inválido ou expirado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3661,6 +3879,84 @@
         },
         "required" : [ "confirmed", "skipped" ]
       },
+      "ImportResult" : {
+        "type" : "object",
+        "properties" : {
+          "format" : {
+            "type" : "string",
+            "enum" : [ "CSV", "XLSX", "OFX" ]
+          },
+          "read" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Compras lidas"
+          },
+          "added" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Entraram em \"Para revisar\""
+          },
+          "repeated" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Já tinham vindo noutra importação"
+          },
+          "duplicates" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Das que entraram, parecem já existir"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Sem data ou valor, saldos e zerados"
+          }
+        },
+        "required" : [ "added", "duplicates", "format", "read", "repeated", "skipped" ]
+      },
+      "ImportPreview" : {
+        "type" : "object",
+        "properties" : {
+          "format" : {
+            "type" : "string",
+            "enum" : [ "CSV", "XLSX", "OFX" ]
+          },
+          "columns" : {
+            "type" : "array",
+            "description" : "Cabeçalho, ou \"Coluna 1\"... sem ele",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "sample" : {
+            "type" : "array",
+            "description" : "Até 5 linhas depois do cabeçalho",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            }
+          },
+          "dateColumn" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "descriptionColumn" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "amountColumn" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "rows" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "columns", "format", "rows", "sample" ]
+      },
       "HouseholdInvite" : {
         "type" : "object",
         "description" : "Código de convite recém-gerado; não é possível vê-lo de novo",
@@ -3931,24 +4227,24 @@
         "type" : "object",
         "description" : "Erro no formato Problem Details (RFC 9457)",
         "properties" : {
-          "detail" : {
-            "type" : "string"
-          },
-          "type" : {
-            "type" : "string"
+          "code" : {
+            "type" : "string",
+            "description" : "Código estável do erro de negócio, quando houver (ex.: household.invite-expired)"
           },
           "status" : {
             "type" : "integer",
             "format" : "int32"
           },
-          "code" : {
-            "type" : "string",
-            "description" : "Código estável do erro de negócio, quando houver (ex.: household.invite-expired)"
+          "type" : {
+            "type" : "string"
           },
-          "title" : {
+          "detail" : {
             "type" : "string"
           },
           "instance" : {
+            "type" : "string"
+          },
+          "title" : {
             "type" : "string"
           }
         },

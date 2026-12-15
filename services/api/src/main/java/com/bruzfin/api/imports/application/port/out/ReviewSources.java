@@ -34,7 +34,8 @@ public interface ReviewSources {
      */
     UUID record(AccessScope scope, NewEntry entry);
 
-    record Account(UUID id, boolean shared, UUID ownerId) {
+    /** {@code card}: cartão de crédito (no extrato dele, valor positivo costuma ser compra). */
+    record Account(UUID id, boolean shared, UUID ownerId, boolean card) {
     }
 
     record Merchant(UUID id, String name, UUID categoryId, List<String> tags) {

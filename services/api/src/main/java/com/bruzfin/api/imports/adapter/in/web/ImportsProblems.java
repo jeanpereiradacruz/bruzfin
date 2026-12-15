@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** Regras da fila violadas viram Problem Details com um {@code code} estável (ex.: {@code imports.item-not-found}). */
-@RestControllerAdvice(assignableTypes = ReviewController.class)
+@RestControllerAdvice(assignableTypes = {ReviewController.class, ImportController.class})
 class ImportsProblems {
 
     @ExceptionHandler(ImportsException.class)
@@ -29,8 +29,10 @@ class ImportsProblems {
     static HttpStatus status(Reason reason) {
         return switch (reason) {
             case ITEM_NOT_FOUND, ACCOUNT_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case CATEGORY_REQUIRED, ENTRY_REJECTED, INVALID_AMOUNT, INVALID_DATE, INVALID_TEXT, TOO_MANY_ITEMS ->
+            case CATEGORY_REQUIRED, ENTRY_REJECTED, INVALID_AMOUNT, INVALID_DATE, INVALID_TEXT, TOO_MANY_ITEMS,
+                    EMPTY_FILE, UNSUPPORTED_FILE, UNREADABLE_FILE, COLUMNS_REQUIRED, INVALID_COLUMNS ->
                 HttpStatus.BAD_REQUEST;
+            case FILE_TOO_LARGE -> HttpStatus.CONTENT_TOO_LARGE;
             case HOUSEHOLD_NOT_READY, ALREADY_DECIDED -> HttpStatus.CONFLICT;
         };
     }

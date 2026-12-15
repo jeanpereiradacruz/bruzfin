@@ -112,6 +112,134 @@ export interface MerchantResponse {
   tags: string[];
 }
 
+export type ChartRequestType = typeof ChartRequestType[keyof typeof ChartRequestType];
+
+
+export const ChartRequestType = {
+  BAR: 'BAR',
+  LINE: 'LINE',
+  DONUT: 'DONUT',
+} as const;
+
+export type ChartRequestData = typeof ChartRequestData[keyof typeof ChartRequestData];
+
+
+export const ChartRequestData = {
+  OUT: 'OUT',
+  IN: 'IN',
+  IN_OUT: 'IN_OUT',
+  BALANCE: 'BALANCE',
+} as const;
+
+export type ChartRequestGroupBy = typeof ChartRequestGroupBy[keyof typeof ChartRequestGroupBy];
+
+
+export const ChartRequestGroupBy = {
+  NONE: 'NONE',
+  CATEGORY: 'CATEGORY',
+  MERCHANT: 'MERCHANT',
+  TAG: 'TAG',
+  ACCOUNT: 'ACCOUNT',
+} as const;
+
+export type ChartRequestPeriod = typeof ChartRequestPeriod[keyof typeof ChartRequestPeriod];
+
+
+export const ChartRequestPeriod = {
+  THIS_MONTH: 'THIS_MONTH',
+  LAST_6_MONTHS: 'LAST_6_MONTHS',
+  THIS_YEAR: 'THIS_YEAR',
+  CUSTOM: 'CUSTOM',
+} as const;
+
+/**
+ * Gráfico a criar ou editar
+ */
+export interface ChartRequest {
+  /**
+     * @minLength 0
+     * @maxLength 40
+     */
+  name: string;
+  type: ChartRequestType;
+  data: ChartRequestData;
+  groupBy: ChartRequestGroupBy;
+  period: ChartRequestPeriod;
+  /**
+     * Mês inicial (só no personalizado)
+     * @pattern ^\d{4}-(0[1-9]|1[0-2])$
+     */
+  from?: string;
+  /**
+     * Mês final (só no personalizado)
+     * @pattern ^\d{4}-(0[1-9]|1[0-2])$
+     */
+  to?: string;
+}
+
+export type ChartType = typeof ChartType[keyof typeof ChartType];
+
+
+export const ChartType = {
+  BAR: 'BAR',
+  LINE: 'LINE',
+  DONUT: 'DONUT',
+} as const;
+
+export type ChartDataProperty = typeof ChartDataProperty[keyof typeof ChartDataProperty];
+
+
+export const ChartDataProperty = {
+  OUT: 'OUT',
+  IN: 'IN',
+  IN_OUT: 'IN_OUT',
+  BALANCE: 'BALANCE',
+} as const;
+
+export type ChartGroupBy = typeof ChartGroupBy[keyof typeof ChartGroupBy];
+
+
+export const ChartGroupBy = {
+  NONE: 'NONE',
+  CATEGORY: 'CATEGORY',
+  MERCHANT: 'MERCHANT',
+  TAG: 'TAG',
+  ACCOUNT: 'ACCOUNT',
+} as const;
+
+export type ChartPeriod = typeof ChartPeriod[keyof typeof ChartPeriod];
+
+
+export const ChartPeriod = {
+  THIS_MONTH: 'THIS_MONTH',
+  LAST_6_MONTHS: 'LAST_6_MONTHS',
+  THIS_YEAR: 'THIS_YEAR',
+  CUSTOM: 'CUSTOM',
+} as const;
+
+/**
+ * Gráfico salvo do usuário (só a configuração)
+ */
+export interface Chart {
+  id: string;
+  name: string;
+  type: ChartType;
+  data: ChartDataProperty;
+  groupBy: ChartGroupBy;
+  period: ChartPeriod;
+  /** @nullable */
+  from?: string | null;
+  /** @nullable */
+  to?: string | null;
+}
+
+/**
+ * Nova ordem: os ids de todos os gráficos do usuário
+ */
+export interface ChartOrder {
+  ids: string[];
+}
+
 /**
  * EXPENSE (Saídas), INCOME (Entradas) ou TRANSFER (Não conta nos gastos)
  */
@@ -433,6 +561,36 @@ export interface Me {
   household?: MeHousehold;
 }
 
+export type ChartSeriesKind = typeof ChartSeriesKind[keyof typeof ChartSeriesKind];
+
+
+export const ChartSeriesKind = {
+  INCOME: 'INCOME',
+  EXPENSE: 'EXPENSE',
+  BALANCE: 'BALANCE',
+  GROUP: 'GROUP',
+} as const;
+
+/**
+ * Uma série: um valor por mês, na ordem de months, e o total
+ */
+export interface ChartSeries {
+  /** Id do grupo, in, out, balance, none ou others */
+  key: string;
+  label: string;
+  kind: ChartSeriesKind;
+  values: string[];
+  total: string;
+}
+
+/**
+ * Números de um gráfico. Valores em reais como texto decimal ("214.37")
+ */
+export interface ChartData {
+  months: string[];
+  series: ChartSeries[];
+}
+
 /**
  * Nome e versão da API
  */
@@ -445,13 +603,13 @@ export interface About {
  * Erro no formato Problem Details (RFC 9457)
  */
 export interface Problem {
-  title: string;
-  instance?: string;
   detail?: string;
   type?: string;
   status: number;
   /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
   code?: string;
+  title: string;
+  instance?: string;
 }
 
 export type DeleteCategoryParams = {
@@ -499,6 +657,75 @@ export type GetSummaryScope = typeof GetSummaryScope[keyof typeof GetSummaryScop
 
 
 export const GetSummaryScope = {
+  HOUSEHOLD: 'HOUSEHOLD',
+  MINE: 'MINE',
+} as const;
+
+export type GetChartDataParams = {
+type: GetChartDataType;
+data: GetChartDataData;
+groupBy: GetChartDataGroupBy;
+period: GetChartDataPeriod;
+/**
+ * Mês inicial AAAA-MM (só no personalizado)
+ * @pattern ^\d{4}-(0[1-9]|1[0-2])$
+ */
+from?: string;
+/**
+ * Mês final AAAA-MM (só no personalizado)
+ * @pattern ^\d{4}-(0[1-9]|1[0-2])$
+ */
+to?: string;
+/**
+ * HOUSEHOLD: tudo o que o usuário vê no lar; MINE: só o que ele lançou
+ */
+scope?: GetChartDataScope;
+};
+
+export type GetChartDataType = typeof GetChartDataType[keyof typeof GetChartDataType];
+
+
+export const GetChartDataType = {
+  BAR: 'BAR',
+  LINE: 'LINE',
+  DONUT: 'DONUT',
+} as const;
+
+export type GetChartDataData = typeof GetChartDataData[keyof typeof GetChartDataData];
+
+
+export const GetChartDataData = {
+  OUT: 'OUT',
+  IN: 'IN',
+  IN_OUT: 'IN_OUT',
+  BALANCE: 'BALANCE',
+} as const;
+
+export type GetChartDataGroupBy = typeof GetChartDataGroupBy[keyof typeof GetChartDataGroupBy];
+
+
+export const GetChartDataGroupBy = {
+  NONE: 'NONE',
+  CATEGORY: 'CATEGORY',
+  MERCHANT: 'MERCHANT',
+  TAG: 'TAG',
+  ACCOUNT: 'ACCOUNT',
+} as const;
+
+export type GetChartDataPeriod = typeof GetChartDataPeriod[keyof typeof GetChartDataPeriod];
+
+
+export const GetChartDataPeriod = {
+  THIS_MONTH: 'THIS_MONTH',
+  LAST_6_MONTHS: 'LAST_6_MONTHS',
+  THIS_YEAR: 'THIS_YEAR',
+  CUSTOM: 'CUSTOM',
+} as const;
+
+export type GetChartDataScope = typeof GetChartDataScope[keyof typeof GetChartDataScope];
+
+
+export const GetChartDataScope = {
   HOUSEHOLD: 'HOUSEHOLD',
   MINE: 'MINE',
 } as const;
@@ -979,6 +1206,214 @@ export const deleteMerchant = async (id: string, options?: Parameters<typeof bru
     method: 'DELETE'
 
 
+  }
+);}
+
+
+
+export type updateChartResponse200 = {
+  data: Chart
+  status: 200
+}
+
+export type updateChartResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type updateChartResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type updateChartResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type updateChartResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type updateChartResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type updateChartResponseSuccess = (updateChartResponse200) & {
+  headers: Headers;
+};
+export type updateChartResponseError = (updateChartResponse400 | updateChartResponse401 | updateChartResponse403 | updateChartResponse404 | updateChartResponse429) & {
+  headers: Headers;
+};
+
+export type updateChartResponse = (updateChartResponseSuccess | updateChartResponseError)
+
+export const getUpdateChartUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/charts/${id}`
+}
+
+/**
+ * @summary Altera nome e configuração de um gráfico
+ */
+export const updateChart = async (id: string,
+    chartRequest: ChartRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<updateChartResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<updateChartResponse>(getUpdateChartUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(chartRequest)
+  }
+);}
+
+
+
+export type deleteChartResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteChartResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type deleteChartResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type deleteChartResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type deleteChartResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type deleteChartResponseSuccess = (deleteChartResponse204) & {
+  headers: Headers;
+};
+export type deleteChartResponseError = (deleteChartResponse401 | deleteChartResponse403 | deleteChartResponse404 | deleteChartResponse429) & {
+  headers: Headers;
+};
+
+export type deleteChartResponse = (deleteChartResponseSuccess | deleteChartResponseError)
+
+export const getDeleteChartUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/charts/${id}`
+}
+
+/**
+ * @summary Exclui um gráfico (os lançamentos não mudam)
+ */
+export const deleteChart = async (id: string, options?: Parameters<typeof bruzfinFetch>[1]): Promise<deleteChartResponse> => {
+
+  return bruzfinFetch<deleteChartResponse>(getDeleteChartUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type reorderChartsResponse200 = {
+  data: Chart[]
+  status: 200
+}
+
+export type reorderChartsResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type reorderChartsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type reorderChartsResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type reorderChartsResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type reorderChartsResponseSuccess = (reorderChartsResponse200) & {
+  headers: Headers;
+};
+export type reorderChartsResponseError = (reorderChartsResponse400 | reorderChartsResponse401 | reorderChartsResponse403 | reorderChartsResponse429) & {
+  headers: Headers;
+};
+
+export type reorderChartsResponse = (reorderChartsResponseSuccess | reorderChartsResponseError)
+
+export const getReorderChartsUrl = () => {
+
+
+
+
+  return `/api/v1/charts/order`
+}
+
+/**
+ * @summary Muda a ordem dos gráficos
+ */
+export const reorderCharts = async (chartOrder: ChartOrder, options?: Parameters<typeof bruzfinFetch>[1]): Promise<reorderChartsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<reorderChartsResponse>(getReorderChartsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(chartOrder)
   }
 );}
 
@@ -1910,6 +2345,136 @@ return bruzfinFetch<acceptHouseholdInviteResponse>(getAcceptHouseholdInviteUrl()
 
 
 
+export type listChartsResponse200 = {
+  data: Chart[]
+  status: 200
+}
+
+export type listChartsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type listChartsResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type listChartsResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type listChartsResponseSuccess = (listChartsResponse200) & {
+  headers: Headers;
+};
+export type listChartsResponseError = (listChartsResponse401 | listChartsResponse403 | listChartsResponse429) & {
+  headers: Headers;
+};
+
+export type listChartsResponse = (listChartsResponseSuccess | listChartsResponseError)
+
+export const getListChartsUrl = () => {
+
+
+
+
+  return `/api/v1/charts`
+}
+
+/**
+ * @summary Gráficos do usuário na ordem dele (cria os padrão na primeira vez)
+ */
+export const listCharts = async ( options?: Parameters<typeof bruzfinFetch>[1]): Promise<listChartsResponse> => {
+
+  return bruzfinFetch<listChartsResponse>(getListChartsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type createChartResponse201 = {
+  data: Chart
+  status: 201
+}
+
+export type createChartResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type createChartResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type createChartResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type createChartResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type createChartResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type createChartResponseSuccess = (createChartResponse201) & {
+  headers: Headers;
+};
+export type createChartResponseError = (createChartResponse400 | createChartResponse401 | createChartResponse403 | createChartResponse409 | createChartResponse429) & {
+  headers: Headers;
+};
+
+export type createChartResponse = (createChartResponseSuccess | createChartResponseError)
+
+export const getCreateChartUrl = () => {
+
+
+
+
+  return `/api/v1/charts`
+}
+
+/**
+ * @summary Cria um gráfico no fim da lista
+ */
+export const createChart = async (chartRequest: ChartRequest, options?: Parameters<typeof bruzfinFetch>[1]): Promise<createChartResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<createChartResponse>(getCreateChartUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(chartRequest)
+  }
+);}
+
+
+
 export type listCategoriesResponse200 = {
   data: CategoryResponse[]
   status: 200
@@ -2428,6 +2993,71 @@ export const getGetMeUrl = () => {
 export const getMe = async ( options?: Parameters<typeof bruzfinFetch>[1]): Promise<getMeResponse> => {
 
   return bruzfinFetch<getMeResponse>(getGetMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getChartDataResponse200 = {
+  data: ChartData
+  status: 200
+}
+
+export type getChartDataResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type getChartDataResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type getChartDataResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type getChartDataResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type getChartDataResponseSuccess = (getChartDataResponse200) & {
+  headers: Headers;
+};
+export type getChartDataResponseError = (getChartDataResponse400 | getChartDataResponse401 | getChartDataResponse403 | getChartDataResponse429) & {
+  headers: Headers;
+};
+
+export type getChartDataResponse = (getChartDataResponseSuccess | getChartDataResponseError)
+
+export const getGetChartDataUrl = (params: GetChartDataParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/charts/data?${stringifiedParams}` : `/api/v1/charts/data`
+}
+
+/**
+ * @summary Números de uma configuração de gráfico (salvo ou prévia), com o filtro Lar · Só eu
+ */
+export const getChartData = async (params: GetChartDataParams, options?: Parameters<typeof bruzfinFetch>[1]): Promise<getChartDataResponse> => {
+
+  return bruzfinFetch<getChartDataResponse>(getGetChartDataUrl(params),
   {
     ...options,
     method: 'GET'

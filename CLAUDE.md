@@ -15,7 +15,7 @@ Restrição principal: **tudo grátis**, uso por poucos usuários (um lar). Segu
 
 ## Stack
 
-**App (`apps/mobile`)**: Expo SDK (última) + New Architecture, TypeScript strict, dev build (não Expo Go) · Expo Router · TanStack Query · Zustand · React Hook Form + Zod · react-native-unistyles 3 · Victory Native XL · expo-auth-session (Authorization Code + PKCE) · expo-secure-store · expo-local-authentication · expo-document-picker · módulo Expo nativo em Kotlin (`NotificationListenerService`) · cliente gerado com **orval** · Jest + React Native Testing Library · Maestro (E2E) · Biome · Sentry (grátis) · EAS Build (APK; fallback `eas build --local`).
+**App (`apps/mobile`)**: Expo SDK (última) + New Architecture, TypeScript strict, dev build (não Expo Go) · Expo Router · TanStack Query · Zustand · React Hook Form + Zod · react-native-unistyles 3 · gráficos em react-native-svg (Victory Native XL descartado: Skia e gesture-handler a mais no APK para gráficos simples) · expo-auth-session (Authorization Code + PKCE) · expo-secure-store · expo-local-authentication · expo-document-picker · módulo Expo nativo em Kotlin (`NotificationListenerService`) · cliente gerado com **orval** · Jest + React Native Testing Library · Maestro (E2E) · Biome · Sentry (grátis) · EAS Build (APK; fallback `eas build --local`).
 
 **Backend (`services/api`)**: **Java 25 LTS** · **Spring Boot 4** · **Maven** (`./mvnw`) · virtual threads · **Spring Modulith** (monólito modular) · Spring Security OAuth2 Resource Server · Spring Data JPA + Flyway · springdoc-openapi · Spring Kafka + Transactional Outbox · Testcontainers · **ArchUnit** · jMolecules · Actuator + Micrometer + OpenTelemetry → Grafana Cloud.
 

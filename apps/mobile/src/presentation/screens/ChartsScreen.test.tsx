@@ -130,6 +130,9 @@ describe('aba Gráficos', () => {
 
     await act(async () => mockFake.connection.reachable());
     await fireEvent.press(screen.getByTestId('charts-create'));
-    expect(await screen.findByText('Criar e editar gráficos com prévia.')).toBeOnTheScreen();
+    expect(await screen.findByTestId('chart-save')).toHaveProp(
+      'accessibilityLabel',
+      'Criar gráfico',
+    );
   });
 });

@@ -566,6 +566,27 @@ export const createFakeDependencies = (
         });
       },
     ),
+    create: jest.fn(
+      async (name: string, config: ChartConfig): Promise<Result<Chart, ChartError>> => {
+        const chart = { id: `chart-${chartRows.length + 1}`, name, config };
+        chartRows.push(chart);
+        return ok(chart);
+      },
+    ),
+    update: jest.fn(
+      async (id: string, name: string, config: ChartConfig): Promise<Result<Chart, ChartError>> => {
+        const index = chartRows.findIndex((c) => c.id === id);
+        if (index < 0) return err(domainError('chart.not-found', 'Este gráfico não existe mais.'));
+        const chart = { id, name, config };
+        chartRows[index] = chart;
+        return ok(chart);
+      },
+    ),
+    remove: jest.fn(async (id: string): Promise<Result<void, ChartError>> => {
+      const index = chartRows.findIndex((c) => c.id === id);
+      if (index >= 0) chartRows.splice(index, 1);
+      return ok(undefined);
+    }),
   };
 
   const connection = new ConnectionMonitor();

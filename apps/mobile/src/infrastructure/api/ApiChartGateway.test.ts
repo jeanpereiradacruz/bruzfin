@@ -109,4 +109,49 @@ describe('ApiChartGateway', () => {
     const down = await gateway.list();
     expect(down.ok ? null : down.error.message).toMatch(/conexão/);
   });
+
+  it('cria, edita e exclui; limite e gráfico que sumiu viram erros com motivo', async () => {
+    const dto = {
+      id: 'c9',
+      name: 'Lazer',
+      type: 'BAR',
+      data: 'OUT',
+      groupBy: 'TAG',
+      period: 'THIS_YEAR',
+    };
+    const config = {
+      type: 'BAR',
+      data: 'OUT',
+      groupBy: 'TAG',
+      period: 'THIS_YEAR',
+      from: null,
+      to: null,
+    } as const;
+    const fetchMock = respond(201, dto);
+    const created = await gateway.create('Lazer', config);
+    expect(created.ok && created.value.id).toBe('c9');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      name: 'Lazer',
+      type: 'BAR',
+      data: 'OUT',
+      groupBy: 'TAG',
+      period: 'THIS_YEAR',
+    });
+
+    respond(200, dto);
+    expect((await gateway.update('c9', 'Lazer', config)).ok).toBe(true);
+    const removeMock = respond(204);
+    expect((await gateway.remove('c9')).ok).toBe(true);
+    expect(removeMock.mock.calls[0]?.[1]?.method).toBe('DELETE');
+
+    respond(409, { code: 'insights.chart-limit-reached' });
+    const limit = await gateway.create('Mais um', config);
+    expect(limit.ok ? null : limit.error.code).toBe('chart.limit-reached');
+    respond(404, { code: 'insights.chart-not-found' });
+    const gone = await gateway.update('c9', 'Lazer', config);
+    expect(gone.ok ? null : gone.error.code).toBe('chart.not-found');
+    respond(400, { code: 'insights.chart-donut-ungrouped' });
+    const invalid = await gateway.create('x', config);
+    expect(invalid.ok ? null : invalid.error.code).toBe('chart.invalid');
+  });
 });

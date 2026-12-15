@@ -190,6 +190,26 @@ export {
   shortMonthLabel,
 } from './domain/insights/chart';
 export {
+  CHART_DATA_OPTIONS,
+  CHART_GROUPINGS,
+  CHART_MAX_MONTHS,
+  CHART_NAME_MAX_LENGTH,
+  CHART_PERIODS,
+  CHART_TYPES,
+  type ChartFormErrors,
+  type ChartFormInput,
+  changeChartForm,
+  chartConfigOf,
+  chartFormOf,
+  chartPeriodError,
+  dataUnavailable,
+  emptyChartForm,
+  groupingUnavailable,
+  typeUnavailable,
+  type ValidChartForm,
+  validateChartForm,
+} from './domain/insights/chart-form';
+export {
   type CategorySpending,
   groupByDay,
   inScope,

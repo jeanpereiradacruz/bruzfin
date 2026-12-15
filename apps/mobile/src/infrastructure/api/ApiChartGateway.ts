@@ -1,9 +1,13 @@
 import {
   type ChartData as ChartDataDto,
   type Chart as ChartDto,
+  type ChartRequest,
+  createChart,
+  deleteChart,
   type GetChartDataParams,
   getChartData,
   listCharts,
+  updateChart,
 } from '@bruzfin/api-client';
 import {
   type Chart,
@@ -63,15 +67,47 @@ export const chartParams = (config: ChartConfig, scope: SummaryScope): GetChartD
   scope,
 });
 
+const INVALID = new Set([
+  'insights.invalid-chart-name',
+  'insights.chart-balance-grouped',
+  'insights.chart-in-out-grouped',
+  'insights.chart-donut-ungrouped',
+  'insights.invalid-chart-period',
+]);
+
 const failure = (data: unknown): ChartError => {
   const code =
     typeof data === 'object' && data !== null && 'code' in data
       ? String((data as { code: unknown }).code)
       : '';
-  return code === 'insights.household-not-ready'
-    ? domainError('chart.not-ready', NOT_READY)
-    : domainError('chart.unavailable', UNAVAILABLE);
+  if (code === 'insights.household-not-ready') return domainError('chart.not-ready', NOT_READY);
+  if (code === 'insights.chart-not-found') {
+    return domainError('chart.not-found', 'Este gráfico não existe mais.');
+  }
+  if (code === 'insights.chart-limit-reached') {
+    return domainError(
+      'chart.limit-reached',
+      'Você já tem 20 gráficos. Exclua um para criar outro.',
+    );
+  }
+  if (INVALID.has(code)) {
+    return domainError(
+      'chart.invalid',
+      'Essa combinação de opções não é aceita. Confira e tente de novo.',
+    );
+  }
+  return domainError('chart.unavailable', UNAVAILABLE);
 };
+
+const request = (name: string, config: ChartConfig): ChartRequest => ({
+  name,
+  type: config.type,
+  data: config.data,
+  groupBy: config.groupBy,
+  period: config.period,
+  ...(config.from ? { from: config.from } : {}),
+  ...(config.to ? { to: config.to } : {}),
+});
 
 /** Adapter do `ChartGateway` sobre o cliente gerado pelo orval. */
 export class ApiChartGateway implements ChartGateway {
@@ -89,6 +125,36 @@ export class ApiChartGateway implements ChartGateway {
     try {
       const response = await getChartData(chartParams(config, scope));
       if (response.status === 200) return ok(toChartResult(response.data as ChartDataDto));
+      return err(failure(response.data));
+    } catch {
+      return err(domainError('chart.unavailable', UNAVAILABLE));
+    }
+  }
+
+  async create(name: string, config: ChartConfig): Promise<Result<Chart, ChartError>> {
+    try {
+      const response = await createChart(request(name, config));
+      if (response.status === 201) return ok(toChart(response.data as ChartDto));
+      return err(failure(response.data));
+    } catch {
+      return err(domainError('chart.unavailable', UNAVAILABLE));
+    }
+  }
+
+  async update(id: string, name: string, config: ChartConfig): Promise<Result<Chart, ChartError>> {
+    try {
+      const response = await updateChart(id, request(name, config));
+      if (response.status === 200) return ok(toChart(response.data as ChartDto));
+      return err(failure(response.data));
+    } catch {
+      return err(domainError('chart.unavailable', UNAVAILABLE));
+    }
+  }
+
+  async remove(id: string): Promise<Result<void, ChartError>> {
+    try {
+      const response = await deleteChart(id);
+      if (response.status === 204) return ok(undefined);
       return err(failure(response.data));
     } catch {
       return err(domainError('chart.unavailable', UNAVAILABLE));

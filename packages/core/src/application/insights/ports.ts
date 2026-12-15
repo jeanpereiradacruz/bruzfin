@@ -20,7 +20,13 @@ export type ChartErrorCode =
   /** O lar automático ainda está sendo criado. */
   | 'chart.not-ready'
   /** Sem internet, API fora do ar ou resposta inesperada. */
-  | 'chart.unavailable';
+  | 'chart.unavailable'
+  /** Excluído em outro aparelho. */
+  | 'chart.not-found'
+  /** Já tem o máximo de gráficos. */
+  | 'chart.limit-reached'
+  /** A API recusou a configuração (versão diferente das regras do app). */
+  | 'chart.invalid';
 export type ChartError = DomainError<ChartErrorCode>;
 
 /** Porta para a API de gráficos (`/api/v1/charts`). */
@@ -29,4 +35,8 @@ export interface ChartGateway {
   list(): Promise<Result<readonly Chart[], ChartError>>;
   /** Números de uma configuração, com o filtro Lar · Só eu. */
   data(config: ChartConfig, scope: SummaryScope): Promise<Result<ChartResult, ChartError>>;
+  /** Cria no fim da lista. */
+  create(name: string, config: ChartConfig): Promise<Result<Chart, ChartError>>;
+  update(id: string, name: string, config: ChartConfig): Promise<Result<Chart, ChartError>>;
+  remove(id: string): Promise<Result<void, ChartError>>;
 }

@@ -1,0 +1,69 @@
+# E2E: na aba Gráficos, ver os padrão, criar um gráfico com prévia, editar e excluir.
+# Mesmos pré-requisitos de login.yaml (API local com a migração V7).
+appId: com.bruzfin.app
+name: Gráficos
+tags: [charts]
+---
+- runFlow: login.yaml
+- evalScript: ${output.suffix = String(Date.now() % 100000)}
+- tapOn: "Gráficos"
+- extendedWaitUntil:
+    visible: "Gastos por categoria"
+    timeout: 20000
+- assertVisible: "Entradas x saídas"
+# Só eu vale para todos os gráficos.
+- tapOn:
+    id: "charts-scope-MINE"
+- extendedWaitUntil:
+    visible: "Gastos por categoria"
+    timeout: 20000
+# Novo gráfico: linha de saídas por tag nos últimos 6 meses.
+- tapOn:
+    id: "charts-new"
+- extendedWaitUntil:
+    visible: "Prévia"
+    timeout: 20000
+- tapOn:
+    id: "chart-name"
+- inputText: "Tags ${output.suffix}"
+- hideKeyboard
+- tapOn:
+    id: "chart-type-LINE"
+- tapOn:
+    id: "chart-group-TAG"
+- tapOn:
+    id: "chart-period-LAST_6_MONTHS"
+- scrollUntilVisible:
+    element:
+      id: "chart-save"
+- tapOn:
+    id: "chart-save"
+- scrollUntilVisible:
+    element: "Tags ${output.suffix}"
+- assertVisible: "Linha · últimos 6 meses"
+# Edita para barras e depois exclui.
+- tapOn: "Editar o gráfico Tags ${output.suffix}"
+- extendedWaitUntil:
+    visible: "Editar gráfico"
+    timeout: 20000
+- tapOn:
+    id: "chart-type-BAR"
+- scrollUntilVisible:
+    element:
+      id: "chart-save"
+- tapOn:
+    id: "chart-save"
+- scrollUntilVisible:
+    element: "Barras · últimos 6 meses"
+- tapOn: "Editar o gráfico Tags ${output.suffix}"
+- scrollUntilVisible:
+    element:
+      id: "chart-delete"
+- tapOn:
+    id: "chart-delete"
+- assertVisible: "Excluir o gráfico “Tags ${output.suffix}”?"
+- tapOn:
+    id: "chart-delete-confirm"
+- extendedWaitUntil:
+    notVisible: "Tags ${output.suffix}"
+    timeout: 20000

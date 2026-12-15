@@ -8,6 +8,7 @@ import com.bruzfin.api.catalog.application.service.TagService;
 import com.bruzfin.api.catalog.domain.CatalogException;
 import com.bruzfin.api.catalog.domain.Category;
 import com.bruzfin.api.catalog.domain.DefaultCategories;
+import com.bruzfin.api.catalog.domain.Merchant;
 import com.bruzfin.api.catalog.domain.Tag;
 import com.bruzfin.api.catalog.domain.TagName;
 import java.time.Clock;
@@ -58,6 +59,21 @@ public final class CatalogDirectoryAdapter implements CatalogDirectory {
     @Override
     public boolean merchantExists(UUID householdId, UUID merchantId) {
         return merchantId != null && merchants.find(householdId, merchantId).isPresent();
+    }
+
+    @Override
+    public Optional<MerchantRef> merchantInText(UUID householdId, String bankText) {
+        return Merchant.foundIn(merchants.all(householdId), bankText).map(CatalogDirectoryAdapter::ref);
+    }
+
+    @Override
+    public Optional<MerchantRef> merchant(UUID householdId, UUID merchantId) {
+        return merchantId == null ? Optional.empty()
+                : merchants.find(householdId, merchantId).map(CatalogDirectoryAdapter::ref);
+    }
+
+    private static MerchantRef ref(Merchant m) {
+        return new MerchantRef(m.id(), m.name(), m.categoryId(), m.tags().stream().map(TagName::value).toList());
     }
 
     @Override

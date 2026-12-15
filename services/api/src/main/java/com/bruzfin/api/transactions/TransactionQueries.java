@@ -19,6 +19,18 @@ public interface TransactionQueries {
      */
     List<EntryFacts> between(AccessScope viewer, LocalDate from, LocalDate toExclusive);
 
+    /**
+     * Lançamentos que {@code viewer} vê numa conta, com a mesma direção e o mesmo valor, com data em
+     * [{@code from}, {@code to}]: candidatos a duplicidade da importação. Do mais próximo de {@code around} ao mais
+     * distante.
+     */
+    List<EntryMatch> matching(AccessScope viewer, UUID accountId, boolean income, BigDecimal amount, LocalDate around,
+            int days);
+
+    /** Candidato a duplicidade. */
+    record EntryMatch(UUID id, LocalDate date) {
+    }
+
     /** Lançamento para os gráficos. {@code merchantId} é nulo quando não veio de um estabelecimento cadastrado. */
     record EntryFacts(UUID id, boolean income, BigDecimal amount, UUID categoryId, UUID merchantId, UUID accountId,
             UUID createdBy, LocalDate date, List<String> tags) {

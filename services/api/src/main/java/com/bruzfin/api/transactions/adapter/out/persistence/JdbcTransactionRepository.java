@@ -3,6 +3,7 @@ package com.bruzfin.api.transactions.adapter.out.persistence;
 import com.bruzfin.api.shared.tenancy.AccessScope;
 import com.bruzfin.api.transactions.TransactionQueries.EntryAmount;
 import com.bruzfin.api.transactions.TransactionQueries.EntryFacts;
+import com.bruzfin.api.transactions.TransactionQueries.EntryMatch;
 import com.bruzfin.api.transactions.application.port.in.TransactionFilter;
 import com.bruzfin.api.transactions.application.port.out.TransactionRepository;
 import com.bruzfin.api.transactions.domain.Direction;
@@ -113,6 +114,26 @@ public final class JdbcTransactionRepository implements TransactionRepository {
                         rs.getObject("category_id", UUID.class), rs.getObject("merchant_id", UUID.class),
                         rs.getObject("account_id", UUID.class), rs.getObject("created_by", UUID.class),
                         rs.getObject("occurred_on", LocalDate.class), tags(rs.getArray("tags"))))
+                .list();
+    }
+
+    @Override
+    public List<EntryMatch> matching(AccessScope viewer, UUID accountId, Direction direction, BigDecimal amount,
+            LocalDate around, int days) {
+        return jdbc.sql("""
+                        select e.id, e.occurred_on from transaction_entry e
+                        where %s and e.account_id = :account and e.direction = :direction and e.amount = :amount
+                          and e.occurred_on between :from and :to
+                        order by abs(e.occurred_on - cast(:around as date)), e.created_at""".formatted(VISIBLE))
+                .params(viewer(viewer))
+                .param("account", accountId)
+                .param("direction", direction.name())
+                .param("amount", amount)
+                .param("around", around)
+                .param("from", around.minusDays(days))
+                .param("to", around.plusDays(days))
+                .query((rs, row) -> new EntryMatch(rs.getObject("id", UUID.class),
+                        rs.getObject("occurred_on", LocalDate.class)))
                 .list();
     }
 

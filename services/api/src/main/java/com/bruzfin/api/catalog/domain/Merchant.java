@@ -4,7 +4,9 @@ import com.bruzfin.api.catalog.domain.CatalogException.Reason;
 import com.bruzfin.api.shared.domain.UuidV7;
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -58,6 +60,49 @@ public record Merchant(UUID id, UUID householdId, String name, String statementN
 
     public String statementKey() {
         return statementName == null ? null : Names.statementKey(statementName);
+    }
+
+    /**
+     * O estabelecimento que aparece num texto do banco (linha do extrato ou notificação): o nome no extrato, ou o
+     * próprio nome, como palavra(s) inteira(s) do texto, sem acentos nem diferença de maiúsculas. Havendo vários,
+     * vence o nome no extrato e, entre iguais, o mais longo ("PADARIA BOM GRAO" antes de "PADARIA").
+     */
+    public static Optional<Merchant> foundIn(Collection<Merchant> merchants, String bankText) {
+        if (bankText == null || bankText.isBlank()) {
+            return Optional.empty();
+        }
+        String text = Names.statementKey(bankText);
+        Merchant best = null;
+        int bestScore = 0;
+        for (Merchant m : merchants) {
+            int score = 0;
+            String statement = m.statementKey();
+            if (statement != null && containsWords(text, statement)) {
+                score = 1_000 + statement.length();
+            } else if (containsWords(text, Names.statementKey(m.name()))) {
+                score = Names.statementKey(m.name()).length();
+            }
+            if (score > bestScore) {
+                best = m;
+                bestScore = score;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    private static boolean containsWords(String text, String key) {
+        if (key.isEmpty()) {
+            return false;
+        }
+        for (int at = text.indexOf(key); at >= 0; at = text.indexOf(key, at + 1)) {
+            int end = at + key.length();
+            boolean startOk = at == 0 || !Character.isLetterOrDigit(text.charAt(at - 1));
+            boolean endOk = end == text.length() || !Character.isLetterOrDigit(text.charAt(end));
+            if (startOk && endOk) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

@@ -20,6 +20,14 @@ public interface CatalogDirectory {
 
     boolean merchantExists(UUID householdId, UUID merchantId);
 
+    /**
+     * O estabelecimento cujo nome no extrato (ou nome) aparece num texto do banco, para sugerir na fila
+     * "Para revisar".
+     */
+    Optional<MerchantRef> merchantInText(UUID householdId, String bankText);
+
+    Optional<MerchantRef> merchant(UUID householdId, UUID merchantId);
+
     /** Nome de cada estabelecimento do lar, pelo id (para os gráficos). */
     Map<UUID, String> merchantNames(UUID householdId);
 
@@ -45,6 +53,19 @@ public interface CatalogDirectory {
         @Override
         public String toString() {
             return "CategoryRef[id=" + id + ", kind=" + kind + "]";
+        }
+    }
+
+    /** Estabelecimento visto de fora do módulo: a categoria e as tags que ele traz para o lançamento. */
+    record MerchantRef(UUID id, String name, UUID categoryId, List<String> tags) {
+
+        public MerchantRef {
+            tags = List.copyOf(tags);
+        }
+
+        @Override
+        public String toString() {
+            return "MerchantRef[id=" + id + "]";
         }
     }
 

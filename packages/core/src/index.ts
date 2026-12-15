@@ -62,6 +62,9 @@ export type {
   SessionUserUpdater,
 } from './application/household/ports';
 export type {
+  ChartError,
+  ChartErrorCode,
+  ChartGateway,
   SummaryError,
   SummaryErrorCode,
   SummaryGateway,
@@ -159,6 +162,33 @@ export {
   normalizeInviteCode,
   validateHouseholdName,
 } from './domain/household/household';
+export {
+  axisLabel,
+  CHART_DATA_LABELS,
+  CHART_GROUPING_LABELS,
+  CHART_PERIOD_LABELS,
+  CHART_TYPE_LABELS,
+  type Chart,
+  type ChartConfig,
+  type ChartData,
+  type ChartGrouping,
+  type ChartPeriod,
+  type ChartResult,
+  type ChartScale,
+  type ChartSeries,
+  type ChartSeriesKind,
+  type ChartType,
+  chartDescription,
+  chartMonths,
+  chartScale,
+  chartSubtitle,
+  type DonutSlice,
+  donutSlices,
+  isEmptyChart,
+  periodLabel,
+  seriesMarker,
+  shortMonthLabel,
+} from './domain/insights/chart';
 export {
   type CategorySpending,
   groupByDay,

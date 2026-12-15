@@ -56,9 +56,16 @@ describe('createOfflineFetch', () => {
     await offlineFetch(`${API}/api/v1/about`);
     base.mockResolvedValueOnce(json(404, {}));
     await offlineFetch(`${API}/api/v1/transactions/x`);
+    base.mockResolvedValueOnce(json(200, { months: [], series: [] }));
+    await offlineFetch(
+      `${API}/api/v1/charts/data?type=BAR&data=OUT&groupBy=NONE&period=THIS_MONTH&scope=MINE`,
+    );
     await flush();
 
-    expect([...entries.keys()]).toEqual(['user-1:/api/v1/accounts']);
+    expect([...entries.keys()]).toEqual([
+      'user-1:/api/v1/accounts',
+      'user-1:/api/v1/charts/data?type=BAR&data=OUT&groupBy=NONE&period=THIS_MONTH&scope=MINE',
+    ]);
     expect(entries.get('user-1:/api/v1/accounts')).toEqual({
       body: '[{"id":"a"}]',
       savedAt: 1_000,

@@ -11,7 +11,6 @@ import {
   monthOf,
   ok,
   type Result,
-  SUMMARY_SCOPE_LABELS,
   type SummaryScope,
   spendingShare,
   type Transaction,
@@ -25,6 +24,7 @@ import { useDependencies } from '../../composition/AppProviders';
 import { Avatar } from '../components/Avatar';
 import { CategoryGlyph } from '../components/CategoryGlyph';
 import { MonthSwitcher } from '../components/MonthSwitcher';
+import { ScopeSwitch } from '../components/ScopeSwitch';
 import { Screen } from '../components/Screen';
 import { TransactionRow } from '../components/TransactionRow';
 import { useCatalog } from '../hooks/useCatalog';
@@ -32,7 +32,6 @@ import { useConnection } from '../hooks/useConnection';
 import { useRemote } from '../hooks/useRemote';
 import { useSession } from '../hooks/useSession';
 
-const SCOPES: readonly SummaryScope[] = ['HOUSEHOLD', 'MINE'];
 const LATEST = 4;
 const TOP_CATEGORIES = 5;
 
@@ -88,25 +87,7 @@ export function HomeScreen() {
           onChange={setMonth}
           testIDPrefix="home-month"
         />
-        <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Mostrar">
-          {SCOPES.map((option) => {
-            const selected = scope === option;
-            return (
-              <Pressable
-                key={option}
-                testID={`home-scope-${option}`}
-                accessibilityRole="radio"
-                accessibilityState={{ selected, checked: selected }}
-                onPress={() => setScope(option)}
-                style={[styles.segment, selected && styles.segmentSelected]}
-              >
-                <Text style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}>
-                  {SUMMARY_SCOPE_LABELS[option]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ScopeSwitch scope={scope} onChange={setScope} testIDPrefix="home-scope" />
 
         {state.status === 'loading' ? (
           <ActivityIndicator
@@ -293,34 +274,6 @@ const styles = StyleSheet.create((theme) => ({
   content: {
     gap: theme.spacing[4],
     paddingBottom: theme.spacing[6],
-  },
-  segments: {
-    flexDirection: 'row',
-    padding: 4,
-    gap: 4,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface000,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: theme.radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segmentSelected: {
-    backgroundColor: theme.colors.brand600,
-  },
-  segmentLabel: {
-    fontFamily: theme.font('sans', 600),
-    fontSize: 14,
-    lineHeight: 20,
-    color: theme.colors.ink,
-  },
-  segmentLabelSelected: {
-    color: theme.colors.onBrand,
   },
   hero: {
     padding: theme.spacing[4],

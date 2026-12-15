@@ -11,7 +11,12 @@ import {
   CatalogService,
   type Category,
   type CategoryDraft,
+  type Chart,
+  type ChartConfig,
+  type ChartError,
+  type ChartResult,
   ConnectionMonitor,
+  chartMonths,
   domainError,
   err,
   type Household,
@@ -23,6 +28,7 @@ import {
   type MerchantDraft,
   Money,
   type MonthSummary,
+  monthOf,
   ok,
   type Result,
   type Session,
@@ -169,6 +175,8 @@ type FakeOptions = {
   transactions?: readonly Transaction[];
   /** Contas já cadastradas na "API". */
   accounts?: readonly Account[];
+  /** Gráficos salvos do usuário na "API" (por padrão, os dois padrão). */
+  charts?: readonly Chart[];
   /** Sessão já em memória antes de renderizar. */
   signedIn?: boolean;
   /** Sessão "salva no Keystore": aparece só depois do bootstrap. */
@@ -180,6 +188,34 @@ type FakeOptions = {
   /** Aparelho tem biometria ou PIN configurado. */
   deviceAuthAvailable?: boolean;
 };
+
+/** Os dois gráficos que a API cria na primeira visita. */
+export const testCharts: readonly Chart[] = [
+  {
+    id: 'chart-donut',
+    name: 'Gastos por categoria',
+    config: {
+      type: 'DONUT',
+      data: 'OUT',
+      groupBy: 'CATEGORY',
+      period: 'THIS_MONTH',
+      from: null,
+      to: null,
+    },
+  },
+  {
+    id: 'chart-bars',
+    name: 'Entradas x saídas',
+    config: {
+      type: 'BAR',
+      data: 'IN_OUT',
+      groupBy: 'NONE',
+      period: 'LAST_6_MONTHS',
+      from: null,
+      to: null,
+    },
+  },
+];
 
 /** Dependências falsas: login, sessão e bloqueio respondem com o desfecho pedido, sem navegador nem rede. */
 export const createFakeDependencies = (
@@ -506,6 +542,32 @@ export const createFakeDependencies = (
     ),
   };
 
+  const chartRows: Chart[] = [...(options.charts ?? testCharts)];
+  /** Números: por padrão, zeros em cada mês (os testes trocam com `mockImplementation`). */
+  const chartsGateway = {
+    list: jest.fn(async (): Promise<Result<readonly Chart[], ChartError>> => ok([...chartRows])),
+    data: jest.fn(
+      async (
+        config: ChartConfig,
+        _scope: SummaryScope,
+      ): Promise<Result<ChartResult, ChartError>> => {
+        const months = chartMonths(config, monthOf(isoDate(new Date())));
+        return ok({
+          months,
+          series: [
+            {
+              key: 'out',
+              label: 'Saídas',
+              kind: 'EXPENSE',
+              values: months.map(() => Money.zero()),
+              total: Money.zero(),
+            },
+          ],
+        });
+      },
+    ),
+  };
+
   const connection = new ConnectionMonitor();
 
   const dependencies: AppDependencies = {
@@ -518,6 +580,7 @@ export const createFakeDependencies = (
     catalog: new CatalogService(catalogGateway),
     transactions: new TransactionService(transactionsGateway, () => isoDate(new Date())),
     summary: summaryGateway,
+    charts: chartsGateway,
     connection,
     bootstrap,
   };
@@ -543,6 +606,8 @@ export const createFakeDependencies = (
     transactionRows,
     transactionError,
     summaryGateway,
+    chartsGateway,
+    chartRows,
     connection,
   };
 };

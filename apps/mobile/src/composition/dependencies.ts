@@ -3,6 +3,7 @@ import {
   AccountService,
   AppLock,
   CatalogService,
+  type ChartGateway,
   ConnectionMonitor,
   HouseholdService,
   InMemorySessionStore,
@@ -16,6 +17,7 @@ import {
 import { AppState } from 'react-native';
 import { ApiAccountGateway } from '../infrastructure/api/ApiAccountGateway';
 import { ApiCatalogGateway } from '../infrastructure/api/ApiCatalogGateway';
+import { ApiChartGateway } from '../infrastructure/api/ApiChartGateway';
 import { ApiCurrentUserGateway } from '../infrastructure/api/ApiCurrentUserGateway';
 import { ApiHouseholdGateway } from '../infrastructure/api/ApiHouseholdGateway';
 import { ApiSummaryGateway } from '../infrastructure/api/ApiSummaryGateway';
@@ -72,6 +74,8 @@ export type AppDependencies = {
   readonly transactions: Pick<TransactionService, 'list' | 'get' | 'save' | 'remove'>;
   /** Resumo do mês da tela Início (Lar · Só eu). */
   readonly summary: SummaryGateway;
+  /** Gráficos do usuário e os números de cada um (aba Gráficos). */
+  readonly charts: ChartGateway;
   /** Conexão com o servidor: "Sem conexão · atualizado em…" e formulários bloqueados quando offline. */
   readonly connection: Pick<ConnectionMonitor, 'state' | 'subscribe'>;
   /** Ao abrir o app: restaura a sessão do Keystore (renovando se venceu) e prepara o bloqueio. */
@@ -145,6 +149,7 @@ export const createAppDependencies = (): AppDependencies => {
     // "Hoje" é o dia no aparelho: é o que a pessoa vê no calendário.
     transactions: new TransactionService(new ApiTransactionGateway(), () => isoDate(new Date())),
     summary: new ApiSummaryGateway(),
+    charts: new ApiChartGateway(),
     connection,
     bootstrap: async () => {
       await sessionManager.restore();

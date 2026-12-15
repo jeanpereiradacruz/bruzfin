@@ -98,6 +98,7 @@ export function Choice({
   selected,
   disabled = false,
   radio = false,
+  segment = false,
   onPress,
 }: {
   readonly testID: string;
@@ -106,6 +107,8 @@ export function Choice({
   readonly selected: boolean;
   readonly disabled?: boolean;
   readonly radio?: boolean;
+  /** Divide a linha por igual com as outras opções (ex.: Barras · Linha · Rosca). */
+  readonly segment?: boolean;
   readonly onPress: () => void;
 }) {
   return (
@@ -118,6 +121,7 @@ export function Choice({
       onPress={onPress}
       style={({ pressed }) => [
         radio ? styles.option : styles.choice,
+        segment && styles.segment,
         selected && styles.choiceSelected,
         disabled && styles.disabled,
         pressed && styles.dimmed,
@@ -421,6 +425,9 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface000,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  segment: {
+    flexBasis: 0,
   },
   option: {
     minHeight: 48,

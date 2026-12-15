@@ -272,6 +272,7 @@ function ChartForm({
             selected={form.type === type}
             disabled={typeUnavailable(type, form) !== null}
             onPress={() => update({ type })}
+            segment
           />
         ))}
       </Options>

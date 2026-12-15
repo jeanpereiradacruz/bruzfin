@@ -6,6 +6,7 @@ import com.bruzfin.api.household.HouseholdDataProbe;
 import com.bruzfin.api.shared.tenancy.AccessScope;
 import com.bruzfin.api.transactions.TransactionQueries;
 import com.bruzfin.api.transactions.application.port.out.TransactionRepository;
+import com.bruzfin.api.transactions.domain.Direction;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -59,6 +60,15 @@ public final class EntryModuleAdapters implements AccountMovements, CategoryEntr
             return List.of();
         }
         return entries.facts(viewer, from, toExclusive);
+    }
+
+    @Override
+    public List<EntryMatch> matching(AccessScope viewer, UUID accountId, boolean income, BigDecimal amount,
+            LocalDate around, int days) {
+        if (viewer.household().isEmpty()) {
+            return List.of();
+        }
+        return entries.matching(viewer, accountId, income ? Direction.IN : Direction.OUT, amount, around, days);
     }
 
     @Override

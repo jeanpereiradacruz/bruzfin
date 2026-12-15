@@ -149,5 +149,21 @@ class CatalogDomainTest {
             fails(() -> Merchant.create(HOUSEHOLD, "Loja", "x".repeat(61), UUID.randomUUID(), List.of(), NOW),
                     Reason.INVALID_STATEMENT_NAME);
         }
+
+        @Test
+        @DisplayName("acha no texto do banco pelo nome no extrato (palavras inteiras) ou pelo nome; o mais longo vence")
+        void foundInBankText() {
+            UUID category = UUID.randomUUID();
+            Merchant padaria = Merchant.create(HOUSEHOLD, "Padaria", null, category, List.of(), NOW);
+            Merchant bomGrao = Merchant.create(HOUSEHOLD, "Padaria Bom Grão", "PADARIA BOM GRAO", category, List.of(),
+                    NOW);
+            Merchant bar = Merchant.create(HOUSEHOLD, "Bar do Zé", "BAR", category, List.of(), NOW);
+            List<Merchant> all = List.of(padaria, bomGrao, bar);
+
+            assertThat(Merchant.foundIn(all, "Compra aprovada de R$ 45,90 em Padaria Bom Grão")).contains(bomGrao);
+            assertThat(Merchant.foundIn(all, "PADARIA CENTRAL")).contains(padaria);
+            assertThat(Merchant.foundIn(all, "BARBEARIA DO CENTRO")).as("só palavras inteiras").isEmpty();
+            assertThat(Merchant.foundIn(all, "  ")).isEmpty();
+        }
     }
 }

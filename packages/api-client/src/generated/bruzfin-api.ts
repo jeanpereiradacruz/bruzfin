@@ -426,6 +426,119 @@ export interface Account {
 }
 
 /**
+ * Correções ao adicionar; o que vier vazio fica com a sugestão
+ */
+export interface ReviewConfirm {
+  merchantId?: string;
+  categoryId?: string;
+  /**
+     * @minItems 0
+     * @maxItems 10
+     * @items.minLength 0
+     * @items.maxLength 40
+     */
+  tags?: string[];
+  /**
+     * @minLength 0
+     * @maxLength 60
+     */
+  description?: string;
+}
+
+export interface ReviewConfirmed {
+  transactionId: string;
+}
+
+/**
+ * Compra lida numa notificação do banco no celular
+ */
+export interface NotificationPurchase {
+  accountId: string;
+  /** Entrada (ex.: Pix recebido); padrão: saída */
+  income?: boolean;
+  /** @pattern ^\d{1,12}(\.\d{1,2})?$ */
+  amount: string;
+  date: string;
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  text: string;
+  /**
+     * Identifica o aviso no celular: o mesmo aviso não entra duas vezes
+     * @minLength 0
+     * @maxLength 200
+     */
+  key: string;
+}
+
+export type ReviewItemOrigin = typeof ReviewItemOrigin[keyof typeof ReviewItemOrigin];
+
+
+export const ReviewItemOrigin = {
+  FILE: 'FILE',
+  NOTIFICATION: 'NOTIFICATION',
+} as const;
+
+export type ReviewItemDirection = typeof ReviewItemDirection[keyof typeof ReviewItemDirection];
+
+
+export const ReviewItemDirection = {
+  IN: 'IN',
+  OUT: 'OUT',
+} as const;
+
+/**
+ * STATEMENT: estabelecimento reconhecido; HISTORY: mesmo texto confirmado antes; NONE
+ */
+export type ReviewItemSuggestion = typeof ReviewItemSuggestion[keyof typeof ReviewItemSuggestion];
+
+
+export const ReviewItemSuggestion = {
+  STATEMENT: 'STATEMENT',
+  HISTORY: 'HISTORY',
+  NONE: 'NONE',
+} as const;
+
+/**
+ * Compra esperando confirmação na fila "Para revisar"
+ */
+export interface ReviewItem {
+  id: string;
+  accountId: string;
+  origin: ReviewItemOrigin;
+  direction: ReviewItemDirection;
+  amount: string;
+  date: string;
+  bankText: string;
+  /** STATEMENT: estabelecimento reconhecido; HISTORY: mesmo texto confirmado antes; NONE */
+  suggestion: ReviewItemSuggestion;
+  /** @nullable */
+  merchantId?: string | null;
+  /** @nullable */
+  categoryId?: string | null;
+  tags: string[];
+  /** Parece já existir (lançamento ou item de outra origem): ignorado por padrão */
+  duplicate: boolean;
+}
+
+/**
+ * Itens da fila
+ */
+export interface ReviewIds {
+  /**
+     * @minItems 0
+     * @maxItems 2000
+     */
+  ids: string[];
+}
+
+export interface ReviewBulkResult {
+  confirmed: string[];
+  skipped: string[];
+}
+
+/**
  * Código de convite recém-gerado; não é possível vê-lo de novo
  */
 export interface HouseholdInvite {
@@ -2060,6 +2173,296 @@ return bruzfinFetch<createTagResponse>(getCreateTagUrl(),
 
 
 
+export type ignoreReviewItemResponse204 = {
+  data: void
+  status: 204
+}
+
+export type ignoreReviewItemResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type ignoreReviewItemResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type ignoreReviewItemResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type ignoreReviewItemResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type ignoreReviewItemResponseSuccess = (ignoreReviewItemResponse204) & {
+  headers: Headers;
+};
+export type ignoreReviewItemResponseError = (ignoreReviewItemResponse401 | ignoreReviewItemResponse403 | ignoreReviewItemResponse404 | ignoreReviewItemResponse429) & {
+  headers: Headers;
+};
+
+export type ignoreReviewItemResponse = (ignoreReviewItemResponseSuccess | ignoreReviewItemResponseError)
+
+export const getIgnoreReviewItemUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/review/${id}/ignore`
+}
+
+/**
+ * @summary Tira da fila sem lançar
+ */
+export const ignoreReviewItem = async (id: string, options?: Parameters<typeof bruzfinFetch>[1]): Promise<ignoreReviewItemResponse> => {
+
+  return bruzfinFetch<ignoreReviewItemResponse>(getIgnoreReviewItemUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type confirmReviewItemResponse200 = {
+  data: ReviewConfirmed
+  status: 200
+}
+
+export type confirmReviewItemResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type confirmReviewItemResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type confirmReviewItemResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type confirmReviewItemResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type confirmReviewItemResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type confirmReviewItemResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type confirmReviewItemResponseSuccess = (confirmReviewItemResponse200) & {
+  headers: Headers;
+};
+export type confirmReviewItemResponseError = (confirmReviewItemResponse400 | confirmReviewItemResponse401 | confirmReviewItemResponse403 | confirmReviewItemResponse404 | confirmReviewItemResponse409 | confirmReviewItemResponse429) & {
+  headers: Headers;
+};
+
+export type confirmReviewItemResponse = (confirmReviewItemResponseSuccess | confirmReviewItemResponseError)
+
+export const getConfirmReviewItemUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/review/${id}/confirm`
+}
+
+/**
+ * @summary Vira lançamento, com as correções ou a sugestão
+ */
+export const confirmReviewItem = async (id: string,
+    reviewConfirm?: ReviewConfirm, options?: Parameters<typeof bruzfinFetch>[1]): Promise<confirmReviewItemResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<confirmReviewItemResponse>(getConfirmReviewItemUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reviewConfirm)
+  }
+);}
+
+
+
+export type addNotificationPurchaseResponse201 = {
+  data: ReviewItem
+  status: 201
+}
+
+export type addNotificationPurchaseResponse204 = {
+  data: ReviewItem
+  status: 204
+}
+
+export type addNotificationPurchaseResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type addNotificationPurchaseResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type addNotificationPurchaseResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type addNotificationPurchaseResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type addNotificationPurchaseResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type addNotificationPurchaseResponseSuccess = (addNotificationPurchaseResponse201 | addNotificationPurchaseResponse204) & {
+  headers: Headers;
+};
+export type addNotificationPurchaseResponseError = (addNotificationPurchaseResponse400 | addNotificationPurchaseResponse401 | addNotificationPurchaseResponse403 | addNotificationPurchaseResponse404 | addNotificationPurchaseResponse429) & {
+  headers: Headers;
+};
+
+export type addNotificationPurchaseResponse = (addNotificationPurchaseResponseSuccess | addNotificationPurchaseResponseError)
+
+export const getAddNotificationPurchaseUrl = () => {
+
+
+
+
+  return `/api/v1/review/notifications`
+}
+
+/**
+ * @summary Compra lida numa notificação do banco: entra na fila (o mesmo aviso não entra duas vezes)
+ */
+export const addNotificationPurchase = async (notificationPurchase: NotificationPurchase, options?: Parameters<typeof bruzfinFetch>[1]): Promise<addNotificationPurchaseResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<addNotificationPurchaseResponse>(getAddNotificationPurchaseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(notificationPurchase)
+  }
+);}
+
+
+
+export type confirmReviewItemsResponse200 = {
+  data: ReviewBulkResult
+  status: 200
+}
+
+export type confirmReviewItemsResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type confirmReviewItemsResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type confirmReviewItemsResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type confirmReviewItemsResponseSuccess = (confirmReviewItemsResponse200) & {
+  headers: Headers;
+};
+export type confirmReviewItemsResponseError = (confirmReviewItemsResponse401 | confirmReviewItemsResponse403 | confirmReviewItemsResponse429) & {
+  headers: Headers;
+};
+
+export type confirmReviewItemsResponse = (confirmReviewItemsResponseSuccess | confirmReviewItemsResponseError)
+
+export const getConfirmReviewItemsUrl = () => {
+
+
+
+
+  return `/api/v1/review/confirm`
+}
+
+/**
+ * @summary Adiciona vários com a sugestão; sem categoria e duplicados ficam na fila
+ */
+export const confirmReviewItems = async (reviewIds: ReviewIds, options?: Parameters<typeof bruzfinFetch>[1]): Promise<confirmReviewItemsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return bruzfinFetch<confirmReviewItemsResponse>(getConfirmReviewItemsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reviewIds)
+  }
+);}
+
+
+
 export type listMerchantsResponse200 = {
   data: MerchantResponse[]
   status: 200
@@ -2940,6 +3343,59 @@ export const getGetSummaryUrl = (params: GetSummaryParams,) => {
 export const getSummary = async (params: GetSummaryParams, options?: Parameters<typeof bruzfinFetch>[1]): Promise<getSummaryResponse> => {
 
   return bruzfinFetch<getSummaryResponse>(getGetSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type listReviewResponse200 = {
+  data: ReviewItem[]
+  status: 200
+}
+
+export type listReviewResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type listReviewResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type listReviewResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type listReviewResponseSuccess = (listReviewResponse200) & {
+  headers: Headers;
+};
+export type listReviewResponseError = (listReviewResponse401 | listReviewResponse403 | listReviewResponse429) & {
+  headers: Headers;
+};
+
+export type listReviewResponse = (listReviewResponseSuccess | listReviewResponseError)
+
+export const getListReviewUrl = () => {
+
+
+
+
+  return `/api/v1/review`
+}
+
+/**
+ * @summary Itens pendentes que o usuário vê, do mais recente ao mais antigo
+ */
+export const listReview = async ( options?: Parameters<typeof bruzfinFetch>[1]): Promise<listReviewResponse> => {
+
+  return bruzfinFetch<listReviewResponse>(getListReviewUrl(),
   {
     ...options,
     method: 'GET'

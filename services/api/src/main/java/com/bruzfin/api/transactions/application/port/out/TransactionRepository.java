@@ -3,7 +3,9 @@ package com.bruzfin.api.transactions.application.port.out;
 import com.bruzfin.api.shared.tenancy.AccessScope;
 import com.bruzfin.api.transactions.TransactionQueries.EntryAmount;
 import com.bruzfin.api.transactions.TransactionQueries.EntryFacts;
+import com.bruzfin.api.transactions.TransactionQueries.EntryMatch;
 import com.bruzfin.api.transactions.application.port.in.TransactionFilter;
+import com.bruzfin.api.transactions.domain.Direction;
 import com.bruzfin.api.transactions.domain.TransactionEntry;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -33,6 +35,10 @@ public interface TransactionRepository {
     List<EntryAmount> amounts(AccessScope viewer, YearMonth month);
 
     List<EntryFacts> facts(AccessScope viewer, LocalDate from, LocalDate toExclusive);
+
+    /** Visíveis na conta, mesma direção e valor, com data a até {@code days} dias de {@code around}. */
+    List<EntryMatch> matching(AccessScope viewer, UUID accountId, Direction direction, BigDecimal amount,
+            LocalDate around, int days);
 
     /** @param tagIds id de cada tag do lançamento, pelo nome */
     void insert(TransactionEntry entry, Map<String, UUID> tagIds);

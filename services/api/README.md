@@ -29,6 +29,7 @@ O módulo `about` (`GET /api/v1/about`) é o exemplo de referência. Módulos at
 | `accounts` | contas e cartões do lar, Compartilhada ou Só minha (`/api/v1/accounts`); expõe `AccountDirectory` e soma ao saldo o que vier de `AccountMovements`; implementa `HouseholdDataProbe` |
 | `catalog` | cadastros do lar: categorias, estabelecimentos e tags (`/api/v1/categories`, `/merchants`, `/tags`); expõe `CatalogDirectory` e pede a `CategoryEntries` os lançamentos de cada categoria; implementa `HouseholdDataProbe` |
 | `transactions` | lançamentos: compras e entradas (`/api/v1/transactions`); implementa `AccountMovements` (saldo das contas), `CategoryEntries` e `HouseholdDataProbe` |
+| `imports` | fila "Para revisar" (`/api/v1/review`): sugestão, duplicidade e confirmação; usa `AccountDirectory`, `CatalogDirectory`, `TransactionQueries` e `TransactionRecorder` |
 | `insights` | resumo do mês (`/api/v1/summary`) e gráficos do usuário (`/api/v1/charts`); lê `TransactionQueries`, `CatalogDirectory` e `AccountDirectory` |
 | `about` | nome e versão da API |
 | `platform` | técnico, sem regra de negócio: segurança (Resource Server), rate limit, OpenAPI, health check do Kafka, transações com Row-Level Security |
@@ -145,6 +146,22 @@ lançamentos implementam.
   "Não conta nos gastos" fica de fora e "Só eu" usa quem lançou, como no resumo. Por tag, um lançamento com duas
   tags conta nas duas; sem tag vai para "Sem tag". O mês atual é o de São Paulo.
 
+## Fila "Para revisar"
+
+- Tudo o que vem de arquivo do banco ou de notificação do celular entra na tabela `review_item` (migração V8) e só
+  vira lançamento quando alguém confirma (`POST /api/v1/review/{id}/confirm`, pelo mesmo caso de uso da tela,
+  via `TransactionRecorder`). O item herda a visibilidade e o dono da conta, com a mesma regra e RLS dos lançamentos.
+- **Sugestão** (Chain of Responsibility, `SuggestionRule`): (1) um estabelecimento cujo nome no extrato (ou nome)
+  aparece no texto como palavras inteiras (`Merchant.foundIn`, no catálogo), se a categoria dele serve para a
+  direção; (2) a última confirmação com o mesmo texto, comparado sem acentos, números nem "R$"
+  (`BankText.key`); (3) nenhuma, e o usuário escolhe a categoria.
+- **Duplicidade** entre as três origens: mesma conta, direção e valor, até 3 dias de diferença. Primeiro um
+  lançamento que ainda não seja "o original" de outro item; senão um item pendente de outra origem ainda sem par.
+  Cada original tem um par só: duas compras iguais no mesmo dia continuam sendo duas. Duplicados ficam de fora do
+  "adicionar todos".
+- O mesmo aviso ou linha (mesma origem e `sourceKey`) não entra duas vezes: `fingerprint` = SHA-256 da origem e da
+  chave, único por lar mesmo nas linhas que a RLS esconde.
+
 ## Regras verificadas no build
 
 - **ArchUnit** (`HexagonalArchitectureTest`): domínio puro; aplicação sem adapters e sem framework; adapters de entrada e saída independentes; controllers só em `adapter.in.web`; entidades JPA só em `adapter.out.persistence`. Cada regra também é testada contra um exemplo com violações (`com.bruzfin.archfixture`), para garantir que ela realmente pega o erro.
@@ -186,10 +203,14 @@ lançamentos implementam.
 | `GET/POST /api/v1/charts` · `PUT/DELETE /api/v1/charts/{id}` | gráficos do usuário (cria os padrão no primeiro acesso) |
 | `PUT /api/v1/charts/order` | nova ordem dos gráficos |
 | `GET /api/v1/charts/data?type=&data=&groupBy=&period=&from=&to=&scope=` | números de um gráfico ou da prévia (Lar · Só eu) |
+| `GET /api/v1/review` | itens pendentes da fila "Para revisar" que o usuário vê |
+| `POST /api/v1/review/notifications` | compra lida numa notificação do banco (201; 204 se o aviso já veio) |
+| `POST /api/v1/review/{id}/confirm` · `POST /api/v1/review/{id}/ignore` | vira lançamento (com correções) / descarta |
+| `POST /api/v1/review/confirm` | adiciona vários com a sugestão; sem categoria e duplicados ficam |
 | `GET /api/v1/about` | nome e versão da API |
 | `GET /actuator/health` | health check (com probes `liveness`/`readiness`); no profile `local` mostra `db`, `redis` (Valkey) e `kafka` |
 | `GET /v3/api-docs` | contrato OpenAPI (usado pelo orval para gerar o cliente do app); sem token só no profile `local` |
 
 ## Banco
 
-Migrações Flyway em `src/main/resources/db/migration`. `V1` cria a tabela `event_publication` do registro de eventos do Spring Modulith (Transactional Outbox); `V2` cria `app_user` (id UUIDv7, `keycloak_sub` único, email, nome); `V3` cria o lar, os membros e os convites com as políticas de RLS e dá um lar a quem já existia; `V4` cria as contas e cartões; `V5` os cadastros (categorias, estabelecimentos, tags); `V6` os lançamentos; `V7` os gráficos de cada usuário. O Hibernate só valida o schema (`ddl-auto: validate`).
+Migrações Flyway em `src/main/resources/db/migration`. `V1` cria a tabela `event_publication` do registro de eventos do Spring Modulith (Transactional Outbox); `V2` cria `app_user` (id UUIDv7, `keycloak_sub` único, email, nome); `V3` cria o lar, os membros e os convites com as políticas de RLS e dá um lar a quem já existia; `V4` cria as contas e cartões; `V5` os cadastros (categorias, estabelecimentos, tags); `V6` os lançamentos; `V7` os gráficos de cada usuário; `V8` a fila "Para revisar". O Hibernate só valida o schema (`ddl-auto: validate`).

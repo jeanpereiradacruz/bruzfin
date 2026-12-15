@@ -3,6 +3,7 @@ package com.bruzfin.api.transactions.adapter.config;
 import com.bruzfin.api.accounts.AccountDirectory;
 import com.bruzfin.api.catalog.CatalogDirectory;
 import com.bruzfin.api.transactions.adapter.in.module.EntryModuleAdapters;
+import com.bruzfin.api.transactions.adapter.in.module.EntryRecorderAdapter;
 import com.bruzfin.api.transactions.adapter.out.modules.DirectoryEntryAccounts;
 import com.bruzfin.api.transactions.adapter.out.modules.DirectoryEntryCatalog;
 import com.bruzfin.api.transactions.adapter.out.persistence.JdbcTransactionRepository;
@@ -28,6 +29,12 @@ class TransactionsModuleConfiguration {
             CatalogDirectory catalog, PlatformTransactionManager transactionManager) {
         return new TransactionService(entries, new DirectoryEntryAccounts(accounts), new DirectoryEntryCatalog(catalog),
                 new TransactionTemplate(transactionManager), Clock.systemUTC());
+    }
+
+    /** Lançar a partir da fila "Para revisar" (importação e notificações). */
+    @Bean
+    EntryRecorderAdapter entryRecorder(TransactionService transactions) {
+        return new EntryRecorderAdapter(transactions);
     }
 
     /** Saldo das contas, lançamentos por categoria e dados do lar, para os outros módulos. */

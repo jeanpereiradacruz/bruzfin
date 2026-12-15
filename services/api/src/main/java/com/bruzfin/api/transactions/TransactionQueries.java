@@ -13,6 +13,26 @@ public interface TransactionQueries {
     /** Todos os lançamentos do mês que {@code viewer} vê, sem limite de quantidade. */
     List<EntryAmount> month(AccessScope viewer, YearMonth month);
 
+    /**
+     * Lançamentos que {@code viewer} vê com data em [{@code from}, {@code toExclusive}), com o que os gráficos
+     * agrupam (estabelecimento, conta e tags).
+     */
+    List<EntryFacts> between(AccessScope viewer, LocalDate from, LocalDate toExclusive);
+
+    /** Lançamento para os gráficos. {@code merchantId} é nulo quando não veio de um estabelecimento cadastrado. */
+    record EntryFacts(UUID id, boolean income, BigDecimal amount, UUID categoryId, UUID merchantId, UUID accountId,
+            UUID createdBy, LocalDate date, List<String> tags) {
+
+        public EntryFacts {
+            tags = List.copyOf(tags);
+        }
+
+        @Override
+        public String toString() {
+            return "EntryFacts[id=" + id + "]";
+        }
+    }
+
     /** O mínimo para somar: direção, valor, categoria, quem lançou e a data. */
     record EntryAmount(UUID id, boolean income, BigDecimal amount, UUID categoryId, UUID createdBy, LocalDate date) {
 

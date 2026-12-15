@@ -13,6 +13,7 @@ import com.bruzfin.api.catalog.domain.TagName;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,13 @@ public final class CatalogDirectoryAdapter implements CatalogDirectory {
     @Override
     public boolean merchantExists(UUID householdId, UUID merchantId) {
         return merchantId != null && merchants.find(householdId, merchantId).isPresent();
+    }
+
+    @Override
+    public Map<UUID, String> merchantNames(UUID householdId) {
+        Map<UUID, String> names = new HashMap<>();
+        merchants.all(householdId).forEach(m -> names.put(m.id(), m.name()));
+        return Map.copyOf(names);
     }
 
     @Override

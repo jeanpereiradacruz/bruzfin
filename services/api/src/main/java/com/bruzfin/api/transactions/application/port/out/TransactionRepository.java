@@ -2,9 +2,11 @@ package com.bruzfin.api.transactions.application.port.out;
 
 import com.bruzfin.api.shared.tenancy.AccessScope;
 import com.bruzfin.api.transactions.TransactionQueries.EntryAmount;
+import com.bruzfin.api.transactions.TransactionQueries.EntryFacts;
 import com.bruzfin.api.transactions.application.port.in.TransactionFilter;
 import com.bruzfin.api.transactions.domain.TransactionEntry;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
@@ -29,6 +31,8 @@ public interface TransactionRepository {
 
     /** Valores de todos os lançamentos visíveis do mês, sem limite (para somar). */
     List<EntryAmount> amounts(AccessScope viewer, YearMonth month);
+
+    List<EntryFacts> facts(AccessScope viewer, LocalDate from, LocalDate toExclusive);
 
     /** @param tagIds id de cada tag do lançamento, pelo nome */
     void insert(TransactionEntry entry, Map<String, UUID> tagIds);

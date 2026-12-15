@@ -20,6 +20,9 @@ public interface CatalogDirectory {
 
     boolean merchantExists(UUID householdId, UUID merchantId);
 
+    /** Nome de cada estabelecimento do lar, pelo id (para os gráficos). */
+    Map<UUID, String> merchantNames(UUID householdId);
+
     /** Nome de tag normalizado ("#Compras do Mês" vira "compras-do-mes"), ou vazio se não servir. */
     Optional<String> normalizeTag(String typed);
 

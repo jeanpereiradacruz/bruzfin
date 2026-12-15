@@ -29,7 +29,7 @@ O módulo `about` (`GET /api/v1/about`) é o exemplo de referência. Módulos at
 | `accounts` | contas e cartões do lar, Compartilhada ou Só minha (`/api/v1/accounts`); expõe `AccountDirectory` e soma ao saldo o que vier de `AccountMovements`; implementa `HouseholdDataProbe` |
 | `catalog` | cadastros do lar: categorias, estabelecimentos e tags (`/api/v1/categories`, `/merchants`, `/tags`); expõe `CatalogDirectory` e pede a `CategoryEntries` os lançamentos de cada categoria; implementa `HouseholdDataProbe` |
 | `transactions` | lançamentos: compras e entradas (`/api/v1/transactions`); implementa `AccountMovements` (saldo das contas), `CategoryEntries` e `HouseholdDataProbe` |
-| `insights` | resumo do mês (`/api/v1/summary`): entradas, saídas, gastos por categoria e alerta de limite; lê `TransactionQueries` e `CatalogDirectory` |
+| `insights` | resumo do mês (`/api/v1/summary`) e gráficos do usuário (`/api/v1/charts`); lê `TransactionQueries`, `CatalogDirectory` e `AccountDirectory` |
 | `about` | nome e versão da API |
 | `platform` | técnico, sem regra de negócio: segurança (Resource Server), rate limit, OpenAPI, health check do Kafka, transações com Row-Level Security |
 | `shared` | núcleo compartilhado (aberto): `UuidV7`, escopo de acesso (`AccessScope`) |
@@ -128,8 +128,22 @@ lançamentos implementam.
   saldo = entradas − saídas. Categorias "Não conta nos gastos" ficam fora de tudo.
 - Gastos por categoria do maior para o menor, com o limite mensal, o percentual usado (arredondado para baixo),
   `nearLimit` a partir de 80% (o aviso dentro do app) e `overLimit` acima do limite.
-- O módulo `insights` não tem tabelas: lê `TransactionQueries` (todos os lançamentos visíveis do mês, sem o limite
-  de 2.000 da lista) e `CatalogDirectory` na mesma transação, com a RLS do usuário.
+- O resumo não tem tabelas: lê `TransactionQueries` (todos os lançamentos visíveis do mês, sem o limite de 2.000 da
+  lista) e `CatalogDirectory` na mesma transação, com a RLS do usuário.
+
+## Gráficos
+
+- Cada usuário tem os **seus** gráficos (tabela `chart`, migração V7): nem os outros membros do lar veem. A RLS é
+  `household_id = meu lar AND owner_id = eu`. Na primeira visita entram dois padrão ("Gastos por categoria" em
+  rosca no mês e "Entradas x saídas" em barras nos últimos 6 meses); `chart_board` lembra que já entraram, para não
+  voltarem depois que o usuário excluir todos. Até 20 por usuário.
+- Configuração (`ChartConfig`): tipo `BAR`/`LINE`/`DONUT`, dados `OUT`/`IN`/`IN_OUT`/`BALANCE`, agrupar por
+  `NONE`/`CATEGORY`/`MERCHANT`/`TAG`/`ACCOUNT`, período `THIS_MONTH`/`LAST_6_MONTHS`/`THIS_YEAR`/`CUSTOM` (até 24
+  meses). Recusadas: saldo agrupado ou em rosca, entradas x saídas agrupadas, rosca sem grupos.
+- `GET /api/v1/charts/data` calcula na hora (`ChartResult`) com `TransactionQueries.between`, as categorias, os
+  estabelecimentos e as contas visíveis: um valor por mês em cada série, os 5 maiores grupos e o resto em "Outros".
+  "Não conta nos gastos" fica de fora e "Só eu" usa quem lançou, como no resumo. Por tag, um lançamento com duas
+  tags conta nas duas; sem tag vai para "Sem tag". O mês atual é o de São Paulo.
 
 ## Regras verificadas no build
 
@@ -169,10 +183,13 @@ lançamentos implementam.
 | `GET /api/v1/transactions?month=AAAA-MM` · `POST` | lançamentos do mês (filtros `accountId`, `direction`) / lança |
 | `GET/PUT/DELETE /api/v1/transactions/{id}` | lê, corrige ou exclui um lançamento |
 | `GET /api/v1/summary?month=AAAA-MM&scope=` | resumo do mês (Lar · Só eu) para a tela Início |
+| `GET/POST /api/v1/charts` · `PUT/DELETE /api/v1/charts/{id}` | gráficos do usuário (cria os padrão no primeiro acesso) |
+| `PUT /api/v1/charts/order` | nova ordem dos gráficos |
+| `GET /api/v1/charts/data?type=&data=&groupBy=&period=&from=&to=&scope=` | números de um gráfico ou da prévia (Lar · Só eu) |
 | `GET /api/v1/about` | nome e versão da API |
 | `GET /actuator/health` | health check (com probes `liveness`/`readiness`); no profile `local` mostra `db`, `redis` (Valkey) e `kafka` |
 | `GET /v3/api-docs` | contrato OpenAPI (usado pelo orval para gerar o cliente do app); sem token só no profile `local` |
 
 ## Banco
 
-Migrações Flyway em `src/main/resources/db/migration`. `V1` cria a tabela `event_publication` do registro de eventos do Spring Modulith (Transactional Outbox); `V2` cria `app_user` (id UUIDv7, `keycloak_sub` único, email, nome); `V3` cria o lar, os membros e os convites com as políticas de RLS e dá um lar a quem já existia; `V4` cria as contas e cartões; `V5` os cadastros (categorias, estabelecimentos, tags); `V6` os lançamentos. O Hibernate só valida o schema (`ddl-auto: validate`).
+Migrações Flyway em `src/main/resources/db/migration`. `V1` cria a tabela `event_publication` do registro de eventos do Spring Modulith (Transactional Outbox); `V2` cria `app_user` (id UUIDv7, `keycloak_sub` único, email, nome); `V3` cria o lar, os membros e os convites com as políticas de RLS e dá um lar a quem já existia; `V4` cria as contas e cartões; `V5` os cadastros (categorias, estabelecimentos, tags); `V6` os lançamentos; `V7` os gráficos de cada usuário. O Hibernate só valida o schema (`ddl-auto: validate`).

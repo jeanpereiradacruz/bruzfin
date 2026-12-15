@@ -7,6 +7,7 @@ import com.bruzfin.api.shared.tenancy.AccessScope;
 import com.bruzfin.api.transactions.TransactionQueries;
 import com.bruzfin.api.transactions.application.port.out.TransactionRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
@@ -50,6 +51,14 @@ public final class EntryModuleAdapters implements AccountMovements, CategoryEntr
             return List.of();
         }
         return entries.amounts(viewer, month);
+    }
+
+    @Override
+    public List<EntryFacts> between(AccessScope viewer, LocalDate from, LocalDate toExclusive) {
+        if (viewer.household().isEmpty() || !from.isBefore(toExclusive)) {
+            return List.of();
+        }
+        return entries.facts(viewer, from, toExclusive);
     }
 
     @Override

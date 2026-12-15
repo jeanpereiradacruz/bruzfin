@@ -13,12 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
-import java.util.Locale;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -53,26 +48,6 @@ class SummaryController {
             @Parameter(description = "HOUSEHOLD: tudo o que o usuário vê no lar; MINE: só o que ele lançou")
             @RequestParam(defaultValue = "HOUSEHOLD") SummaryScope scope) {
         return SummaryResponse.from(summary.summary(AccessScopeHolder.require(), month(month), scope));
-    }
-
-    @ExceptionHandler(InsightsException.class)
-    ResponseEntity<ProblemDetail> handle(InsightsException e) {
-        HttpStatus status = status(e.reason());
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.reason().message());
-        problem.setTitle(status.getReasonPhrase());
-        problem.setProperty("code", code(e.reason()));
-        return ResponseEntity.status(status).body(problem);
-    }
-
-    static String code(Reason reason) {
-        return "insights." + reason.name().toLowerCase(Locale.ROOT).replace('_', '-');
-    }
-
-    static HttpStatus status(Reason reason) {
-        return switch (reason) {
-            case INVALID_MONTH -> HttpStatus.BAD_REQUEST;
-            case HOUSEHOLD_NOT_READY -> HttpStatus.CONFLICT;
-        };
     }
 
     private static YearMonth month(String text) {

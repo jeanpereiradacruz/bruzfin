@@ -2,6 +2,7 @@ package com.bruzfin.api.transactions.adapter.out.persistence;
 
 import com.bruzfin.api.shared.tenancy.AccessScope;
 import com.bruzfin.api.transactions.TransactionQueries.EntryAmount;
+import com.bruzfin.api.transactions.TransactionQueries.EntryFacts;
 import com.bruzfin.api.transactions.application.port.in.TransactionFilter;
 import com.bruzfin.api.transactions.application.port.out.TransactionRepository;
 import com.bruzfin.api.transactions.domain.Direction;
@@ -92,6 +93,26 @@ public final class JdbcTransactionRepository implements TransactionRepository {
                         Direction.valueOf(rs.getString("direction")) == Direction.IN, rs.getBigDecimal("amount"),
                         rs.getObject("category_id", UUID.class), rs.getObject("created_by", UUID.class),
                         rs.getObject("occurred_on", LocalDate.class)))
+                .list();
+    }
+
+    @Override
+    public List<EntryFacts> facts(AccessScope viewer, LocalDate from, LocalDate toExclusive) {
+        return jdbc.sql("""
+                        select e.id, e.direction, e.amount, e.category_id, e.merchant_id, e.account_id, e.created_by,
+                            e.occurred_on,
+                            array(select t.name from transaction_entry_tag et join tag t on t.id = et.tag_id
+                                  where et.entry_id = e.id order by t.name) as tags
+                        from transaction_entry e
+                        where %s and e.occurred_on >= :from and e.occurred_on < :to""".formatted(VISIBLE))
+                .params(viewer(viewer))
+                .param("from", from)
+                .param("to", toExclusive)
+                .query((rs, row) -> new EntryFacts(rs.getObject("id", UUID.class),
+                        Direction.valueOf(rs.getString("direction")) == Direction.IN, rs.getBigDecimal("amount"),
+                        rs.getObject("category_id", UUID.class), rs.getObject("merchant_id", UUID.class),
+                        rs.getObject("account_id", UUID.class), rs.getObject("created_by", UUID.class),
+                        rs.getObject("occurred_on", LocalDate.class), tags(rs.getArray("tags"))))
                 .list();
     }
 

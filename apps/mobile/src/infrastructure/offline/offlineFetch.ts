@@ -3,7 +3,7 @@ import type { CacheEntry, ResponseCache } from './EncryptedResponseCache';
 
 /** O que a leitura offline guarda: o que o Início, as Contas e os Cadastros mostram. */
 const CACHEABLE =
-  /^\/api\/v1\/(me|household|accounts|transactions|summary|charts|categories|merchants|tags)(\/|\?|$)/;
+  /^\/api\/v1\/(me|household|accounts|transactions|summary|charts|review|categories|merchants|tags)(\/|\?|$)/;
 /** Proxy (nginx / Tailscale Funnel) respondeu, mas sem a API atrás: conta como servidor fora do ar. */
 const UNREACHABLE = new Set([502, 503, 504]);
 export const OFFLINE_HEADER = 'X-Bruzfin-Offline';

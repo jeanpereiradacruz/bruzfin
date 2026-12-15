@@ -108,7 +108,8 @@ Com o servidor fora do ar (sem internet ou o computador da produção desligado)
 carregado, com o aviso **"Sem conexão · atualizado hoje às 15:42"**.
 
 - `infrastructure/offline/offlineFetch.ts`: o `fetch` do cliente da API guarda as respostas 200 das consultas
-  (`/me`, `/household`, `/accounts`, `/transactions`, `/summary`, `/categories`, `/merchants`, `/tags`) por usuário
+  (`/me`, `/household`, `/accounts`, `/transactions`, `/summary`, `/charts`, `/review`, `/categories`, `/merchants`,
+  `/tags`) por usuário
   e endereço. Sem resposta em 15 s, erro de rede ou 502/503/504 do proxy, devolve a última guardada e avisa o
   `ConnectionMonitor` (core). Gravações nunca usam o cache: falham como antes.
 - `EncryptedResponseCache`: um arquivo por resposta em `<documentos do app>/offline-cache`, cifrado com
@@ -216,6 +217,16 @@ apps/mobile/scripts/build-apk.sh   # gera apps/mobile/dist/bruzfin-<versão>-<ve
 
   O `src/infrastructure/config/env.ts` também recusa endereço sem HTTPS em release.
 - **Instalar no celular:** passe o `.apk` para o celular (cabo, Google Drive ou Telegram) e abra. Na primeira vez, o Android pede para permitir a instalação desse app de origem. Com cabo: `adb install -r dist/bruzfin-….apk`.
+
+## Importar e "Para revisar"
+
+- Tela `/importar` (Contas → "Importar extrato e revisar compras", ou o aviso "n compras para revisar" no Início).
+- O extrato (.csv, .xlsx, .xls, .ofx, até 2 MB) é escolhido com `expo-document-picker`
+  (`infrastructure/files/pickStatementFile.ts`, injetado como `pickFile`) e enviado em multipart. A API mostra
+  como leu o arquivo; sem cabeçalho reconhecido, o usuário escolhe as colunas de data, descrição e valor.
+- Tudo vai para a fila "Para revisar": **Adicionar** (com a sugestão, ou escolhendo a categoria quando não há),
+  **Ignorar** e **Adicionar todos com sugestão** (deixa de fora os que parecem repetidos). Offline, a fila só
+  aparece para leitura.
 
 ## Dica de build
 

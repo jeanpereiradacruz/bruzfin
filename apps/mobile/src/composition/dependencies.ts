@@ -6,6 +6,8 @@ import {
   type ChartGateway,
   ConnectionMonitor,
   HouseholdService,
+  type ImportFile,
+  type ImportGateway,
   InMemorySessionStore,
   isoDate,
   SessionManager,
@@ -20,10 +22,12 @@ import { ApiCatalogGateway } from '../infrastructure/api/ApiCatalogGateway';
 import { ApiChartGateway } from '../infrastructure/api/ApiChartGateway';
 import { ApiCurrentUserGateway } from '../infrastructure/api/ApiCurrentUserGateway';
 import { ApiHouseholdGateway } from '../infrastructure/api/ApiHouseholdGateway';
+import { ApiImportGateway } from '../infrastructure/api/ApiImportGateway';
 import { ApiSummaryGateway } from '../infrastructure/api/ApiSummaryGateway';
 import { ApiTransactionGateway } from '../infrastructure/api/ApiTransactionGateway';
 import { ExpoAuthSessionGateway } from '../infrastructure/auth/ExpoAuthSessionGateway';
 import { AUTH_REDIRECT_URI, readAppConfig } from '../infrastructure/config/env';
+import { pickStatementFile } from '../infrastructure/files/pickStatementFile';
 import { clearOfflineDataOnSessionEnd } from '../infrastructure/offline/clearOnSessionEnd';
 import { EncryptedResponseCache } from '../infrastructure/offline/EncryptedResponseCache';
 import { expoCacheFilesDriver, expoCipherDriver } from '../infrastructure/offline/expoDrivers';
@@ -76,6 +80,10 @@ export type AppDependencies = {
   readonly summary: SummaryGateway;
   /** Gráficos do usuário e os números de cada um (aba Gráficos). */
   readonly charts: ChartGateway;
+  /** Importação de extrato e fila "Para revisar" (nada entra sem confirmação). */
+  readonly imports: ImportGateway;
+  /** Seletor de arquivo do sistema (extrato); `null` se cancelar. */
+  readonly pickFile: () => Promise<ImportFile | null>;
   /** Conexão com o servidor: "Sem conexão · atualizado em…" e formulários bloqueados quando offline. */
   readonly connection: Pick<ConnectionMonitor, 'state' | 'subscribe'>;
   /** Ao abrir o app: restaura a sessão do Keystore (renovando se venceu) e prepara o bloqueio. */
@@ -150,6 +158,8 @@ export const createAppDependencies = (): AppDependencies => {
     transactions: new TransactionService(new ApiTransactionGateway(), () => isoDate(new Date())),
     summary: new ApiSummaryGateway(),
     charts: new ApiChartGateway(),
+    imports: new ApiImportGateway(),
+    pickFile: pickStatementFile,
     connection,
     bootstrap: async () => {
       await sessionManager.restore();

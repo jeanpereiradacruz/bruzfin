@@ -18,8 +18,8 @@ import java.util.regex.Pattern;
  */
 final class OfxReader implements StatementReader {
 
-    private static final Pattern TRANSACTION = Pattern.compile("<STMTTRN>(.*?)</STMTTRN>",
-            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final String OPEN = "<STMTTRN>";
+    private static final String CLOSE = "</STMTTRN>";
     private static final int MAX_TRANSACTIONS = 2_500;
 
     @Override
@@ -31,18 +31,37 @@ final class OfxReader implements StatementReader {
     @Override
     public StatementFile read(byte[] content) {
         String text = decode(content);
+        // Busca linear por índice (sem regex no arquivo inteiro): um <STMTTRN> sem fechamento encerra a leitura.
         List<LedgerLine> lines = new ArrayList<>();
-        Matcher m = TRANSACTION.matcher(text);
-        while (m.find() && lines.size() < MAX_TRANSACTIONS) {
-            String block = m.group(1);
+        int from = 0;
+        while (lines.size() < MAX_TRANSACTIONS) {
+            int start = indexOf(text, OPEN, from);
+            if (start < 0) {
+                break;
+            }
+            int end = indexOf(text, CLOSE, start + OPEN.length());
+            if (end < 0) {
+                break;
+            }
+            String block = text.substring(start + OPEN.length(), end);
+            from = end + CLOSE.length();
             Set<String> words = new LinkedHashSet<>();
-            tag(block, "NAME").ifPresentOrElse(words::add, () -> { });
+            tag(block, "NAME").ifPresent(words::add);
             tag(block, "MEMO").ifPresent(words::add);
             lines.add(new LedgerLine(tag(block, "FITID").orElse(null),
                     tag(block, "DTPOSTED").flatMap(CellText::date).orElse(null),
                     tag(block, "TRNAMT").flatMap(CellText::amount).orElse(null), String.join(" ", words)));
         }
         return new StatementFile.Ledger(lines);
+    }
+
+    private static int indexOf(String text, String tag, int from) {
+        for (int i = from; i <= text.length() - tag.length(); i++) {
+            if (text.charAt(i) == '<' && text.regionMatches(true, i, tag, 0, tag.length())) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** O cabeçalho diz a codificação (CHARSET:1252, encoding="UTF-8"); sem ele, tenta UTF-8. */

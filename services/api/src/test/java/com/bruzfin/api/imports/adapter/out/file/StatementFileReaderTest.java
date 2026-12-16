@@ -24,6 +24,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 @DisplayName("Leitura de extratos (CSV, XLSX/XLS, OFX)")
 class StatementFileReaderTest {
@@ -122,6 +123,15 @@ class StatementFileReaderTest {
             assertThat(line.amount()).isEqualByComparingTo("-10");
             assertThat(line.text()).isEqualTo("&e;");
         });
+    }
+
+    @Test
+    @DisplayName("OFX com <STMTTRN> sem fechamento é lido em tempo linear")
+    @Timeout(5)
+    void ofxUnclosedTransactions() {
+        String ofx = "OFXHEADER:100\n<OFX><STMTTRN><TRNAMT>-1.00</TRNAMT></stmttrn>" + "<STMTTRN>a".repeat(200_000);
+        Ledger l = (Ledger) reader.read(ofx.getBytes(StandardCharsets.US_ASCII));
+        assertThat(l.lines()).singleElement().satisfies(line -> assertThat(line.amount()).isEqualByComparingTo("-1"));
     }
 
     @Test

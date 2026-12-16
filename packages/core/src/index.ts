@@ -62,6 +62,12 @@ export type {
   SessionUserUpdater,
 } from './application/household/ports';
 export type {
+  ImportError,
+  ImportErrorCode,
+  ImportGateway,
+  ReviewChanges,
+} from './application/imports/ports';
+export type {
   ChartError,
   ChartErrorCode,
   ChartGateway,
@@ -162,6 +168,27 @@ export {
   normalizeInviteCode,
   validateHouseholdName,
 } from './domain/household/household';
+export {
+  COLUMN_ROLE_LABELS,
+  type ColumnMapping,
+  type ColumnRole,
+  columnOption,
+  IMPORT_MAX_BYTES,
+  type ImportFile,
+  type ImportPreview,
+  type ImportResult,
+  importSummary,
+  mappingError,
+  needsMapping,
+  pendingLabel,
+  REVIEW_ORIGIN_LABELS,
+  type ReviewItem,
+  type ReviewOrigin,
+  readyToAdd,
+  type StatementFormat,
+  type SuggestionSource,
+  suggestionText,
+} from './domain/imports/review';
 export {
   axisLabel,
   CHART_DATA_LABELS,

@@ -22,6 +22,10 @@ import {
   type Household,
   type HouseholdError,
   type HouseholdInvite,
+  type ImportError,
+  type ImportFile,
+  type ImportPreview,
+  type ImportResult,
   InMemorySessionStore,
   isoDate,
   type Merchant,
@@ -31,6 +35,8 @@ import {
   monthOf,
   ok,
   type Result,
+  type ReviewChanges,
+  type ReviewItem,
   type Session,
   type SignInError,
   type SummaryError,
@@ -177,6 +183,8 @@ type FakeOptions = {
   accounts?: readonly Account[];
   /** Gráficos salvos do usuário na "API" (por padrão, os dois padrão). */
   charts?: readonly Chart[];
+  /** Itens na fila "Para revisar". */
+  review?: readonly ReviewItem[];
   /** Sessão já em memória antes de renderizar. */
   signedIn?: boolean;
   /** Sessão "salva no Keystore": aparece só depois do bootstrap. */
@@ -589,6 +597,63 @@ export const createFakeDependencies = (
     }),
   };
 
+  const reviewRows: ReviewItem[] = [...(options.review ?? [])];
+  const takeOut = (id: string) => {
+    const index = reviewRows.findIndex((r) => r.id === id);
+    if (index >= 0) reviewRows.splice(index, 1);
+  };
+  /** Fila em memória; prévia e importação respondem uma planilha reconhecida (os testes trocam). */
+  const importsGateway = {
+    pending: jest.fn(
+      async (): Promise<Result<readonly ReviewItem[], ImportError>> => ok([...reviewRows]),
+    ),
+    confirm: jest.fn(
+      async (id: string, _changes?: ReviewChanges): Promise<Result<void, ImportError>> => {
+        takeOut(id);
+        return ok(undefined);
+      },
+    ),
+    confirmAll: jest.fn(
+      async (
+        ids: readonly string[],
+      ): Promise<Result<{ readonly confirmed: number; readonly skipped: number }, ImportError>> => {
+        for (const id of ids) takeOut(id);
+        return ok({ confirmed: ids.length, skipped: 0 });
+      },
+    ),
+    ignore: jest.fn(async (id: string): Promise<Result<void, ImportError>> => {
+      takeOut(id);
+      return ok(undefined);
+    }),
+    preview: jest.fn(
+      async (_file: ImportFile): Promise<Result<ImportPreview, ImportError>> =>
+        ok({
+          format: 'CSV',
+          columns: ['Data', 'Histórico', 'Valor'],
+          sample: [['02/11/2026', 'PADARIA', '-45,90']],
+          mapping: { date: 0, description: 1, amount: 2 },
+          rows: 1,
+        }),
+    ),
+    importFile: jest.fn(
+      async (
+        _file: ImportFile,
+        _accountId: string,
+        _mapping: unknown,
+      ): Promise<Result<ImportResult, ImportError>> =>
+        ok({ format: 'CSV', read: 1, added: 1, repeated: 0, duplicates: 0, skipped: 0 }),
+    ),
+  };
+
+  const pickFile = jest.fn(
+    async (): Promise<ImportFile | null> => ({
+      uri: 'file:///cache/extrato-novembro.csv',
+      name: 'extrato-novembro.csv',
+      mimeType: 'text/csv',
+      size: 2048,
+    }),
+  );
+
   const connection = new ConnectionMonitor();
 
   const dependencies: AppDependencies = {
@@ -602,6 +667,8 @@ export const createFakeDependencies = (
     transactions: new TransactionService(transactionsGateway, () => isoDate(new Date())),
     summary: summaryGateway,
     charts: chartsGateway,
+    imports: importsGateway,
+    pickFile,
     connection,
     bootstrap,
   };
@@ -629,6 +696,9 @@ export const createFakeDependencies = (
     summaryGateway,
     chartsGateway,
     chartRows,
+    importsGateway,
+    reviewRows,
+    pickFile,
     connection,
   };
 };

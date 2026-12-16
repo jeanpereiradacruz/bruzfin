@@ -10,6 +10,7 @@ import {
   type MonthSummary,
   monthOf,
   ok,
+  pendingLabel,
   type Result,
   type SummaryScope,
   spendingShare,
@@ -45,7 +46,7 @@ export function HomeScreen() {
   const session = useSession();
   const router = useRouter();
   const { theme } = useUnistyles();
-  const { summary: summaries, transactions } = useDependencies();
+  const { summary: summaries, transactions, imports } = useDependencies();
   const today = isoDate(new Date());
   const [month, setMonth] = useState<YearMonth>(monthOf(today));
   const [scope, setScope] = useState<SummaryScope>('HOUSEHOLD');
@@ -62,6 +63,9 @@ export function HomeScreen() {
     return ok({ summary: summary.value, latest: inScope(list.value, scope).slice(0, LATEST) });
   }, [summaries, transactions, month, scope]);
   const { state, reload } = useRemote(load);
+  const loadPending = useCallback(() => imports.pending(), [imports]);
+  const pending = useRemote(loadPending).state;
+  const pendingCount = pending.status === 'ready' ? pending.value.length : 0;
   const categories = catalog.state.status === 'ready' ? catalog.state.categories : [];
 
   return (
@@ -81,6 +85,18 @@ export function HomeScreen() {
       }
     >
       <ScrollView contentContainerStyle={styles.content}>
+        {pendingCount > 0 ? (
+          <Pressable
+            testID="home-review"
+            accessibilityRole="button"
+            accessibilityHint="Abre a tela Importar"
+            onPress={() => router.push('/importar')}
+            style={({ pressed }) => [styles.review, pressed && styles.dimmed]}
+          >
+            <Text style={styles.reviewText}>{pendingLabel(pendingCount)}</Text>
+            <Text style={styles.link}>Revisar</Text>
+          </Pressable>
+        ) : null}
         <MonthSwitcher
           month={month}
           current={monthOf(today)}
@@ -271,6 +287,23 @@ function Overview({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  review: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing[2],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.brand100,
+  },
+  reviewText: {
+    flexShrink: 1,
+    fontFamily: theme.font('sans', 600),
+    fontSize: 15,
+    lineHeight: 22,
+    color: theme.colors.ink,
+  },
   content: {
     gap: theme.spacing[4],
     paddingBottom: theme.spacing[6],

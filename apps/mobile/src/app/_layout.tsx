@@ -70,6 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="categoria" />
         <Stack.Screen name="estabelecimento" />
         <Stack.Screen name="grafico" />
+        <Stack.Screen name="importar" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="entrar" />

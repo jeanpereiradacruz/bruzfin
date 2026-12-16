@@ -153,12 +153,41 @@ function AccountsList({ accounts }: { readonly accounts: readonly Account[] }) {
           <Icon name="plus" color={theme.colors.ink} strokeWidth={2} />
         </Pressable>
       </ScrollView>
+      <Pressable
+        testID="accounts-import"
+        accessibilityRole="button"
+        accessibilityLabel="Importar extrato e revisar compras"
+        onPress={() => router.push('/importar')}
+        style={({ pressed }) => [styles.importRow, pressed && styles.dimmed]}
+      >
+        <Icon name="upload" color={theme.colors.brand600} />
+        <Text style={styles.importLabel}>Importar extrato e revisar compras</Text>
+        <Icon name="forward" color={theme.colors.inkMuted} size={18} />
+      </Pressable>
       <MonthTransactions accounts={accounts} />
     </>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
+  importRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface000,
+  },
+  importLabel: {
+    flex: 1,
+    fontFamily: theme.font('sans', 600),
+    fontSize: 15,
+    lineHeight: 22,
+    color: theme.colors.ink,
+  },
   page: {
     gap: theme.spacing[4],
     paddingBottom: theme.spacing[6],

@@ -29,7 +29,7 @@ O módulo `about` (`GET /api/v1/about`) é o exemplo de referência. Módulos at
 | `accounts` | contas e cartões do lar, Compartilhada ou Só minha (`/api/v1/accounts`); expõe `AccountDirectory` e soma ao saldo o que vier de `AccountMovements`; implementa `HouseholdDataProbe` |
 | `catalog` | cadastros do lar: categorias, estabelecimentos e tags (`/api/v1/categories`, `/merchants`, `/tags`); expõe `CatalogDirectory` e pede a `CategoryEntries` os lançamentos de cada categoria; implementa `HouseholdDataProbe` |
 | `transactions` | lançamentos: compras e entradas (`/api/v1/transactions`); implementa `AccountMovements` (saldo das contas), `CategoryEntries` e `HouseholdDataProbe` |
-| `imports` | fila "Para revisar" (`/api/v1/review`): sugestão, duplicidade e confirmação; usa `AccountDirectory`, `CatalogDirectory`, `TransactionQueries` e `TransactionRecorder` |
+| `imports` | importação de extrato (`/api/v1/imports`) e fila "Para revisar" (`/api/v1/review`): sugestão, duplicidade e confirmação; usa `AccountDirectory`, `CatalogDirectory`, `TransactionQueries` e `TransactionRecorder` |
 | `insights` | resumo do mês (`/api/v1/summary`) e gráficos do usuário (`/api/v1/charts`); lê `TransactionQueries`, `CatalogDirectory` e `AccountDirectory` |
 | `about` | nome e versão da API |
 | `platform` | técnico, sem regra de negócio: segurança (Resource Server), rate limit, OpenAPI, health check do Kafka, transações com Row-Level Security |
@@ -162,6 +162,20 @@ lançamentos implementam.
 - O mesmo aviso ou linha (mesma origem e `sourceKey`) não entra duas vezes: `fingerprint` = SHA-256 da origem e da
   chave, único por lar mesmo nas linhas que a RLS esconde.
 
+## Importação de extrato
+
+- `POST /api/v1/imports/preview` mostra como o arquivo foi lido (colunas, 5 linhas, colunas reconhecidas);
+  `POST /api/v1/imports?accountId=…` põe as compras na fila "Para revisar" (multipart, campo `file`, até 2 MB).
+- O formato vem do conteúdo, não do nome (Strategy em `adapter/out/file`): `.xlsx`/`.xls` (Apache POI, primeira
+  aba, com limite contra *zip bomb*), OFX 1 e 2 (lido por expressões, sem parser XML: nada de DTD nem entidades) e,
+  por último, CSV (separador `;`, `,` ou tabulação; UTF-8 ou Windows-1252). PDF é recusado.
+- Planilhas: o cabeçalho é procurado nas 30 primeiras linhas ("Data", "Histórico"/"Descrição"/"title",
+  "Valor"/"amount"); sem ele, o app manda `dateColumn`, `descriptionColumn` e `amountColumn`. Valores como
+  `1.234,56`, `-45,90`, `(12,30)`, `45.90`; datas `02/11/2026`, `2026-11-02`, `20261102`.
+- Sinal: negativo é saída. Em planilha de **cartão**, positivo é compra (`positiveIsExpense` muda isso).
+- Ficam de fora: linhas sem data ou valor, `SALDO…` e valores zerados. Reenviar o mesmo arquivo não repete nada:
+  a chave é o `FITID` do OFX ou, nas planilhas, data + valor + texto + a ordem entre linhas iguais.
+
 ## Regras verificadas no build
 
 - **ArchUnit** (`HexagonalArchitectureTest`): domínio puro; aplicação sem adapters e sem framework; adapters de entrada e saída independentes; controllers só em `adapter.in.web`; entidades JPA só em `adapter.out.persistence`. Cada regra também é testada contra um exemplo com violações (`com.bruzfin.archfixture`), para garantir que ela realmente pega o erro.
@@ -207,6 +221,7 @@ lançamentos implementam.
 | `POST /api/v1/review/notifications` | compra lida numa notificação do banco (201; 204 se o aviso já veio) |
 | `POST /api/v1/review/{id}/confirm` · `POST /api/v1/review/{id}/ignore` | vira lançamento (com correções) / descarta |
 | `POST /api/v1/review/confirm` | adiciona vários com a sugestão; sem categoria e duplicados ficam |
+| `POST /api/v1/imports/preview` · `POST /api/v1/imports` | prévia do extrato / põe as compras em "Para revisar" |
 | `GET /api/v1/about` | nome e versão da API |
 | `GET /actuator/health` | health check (com probes `liveness`/`readiness`); no profile `local` mostra `db`, `redis` (Valkey) e `kafka` |
 | `GET /v3/api-docs` | contrato OpenAPI (usado pelo orval para gerar o cliente do app); sem token só no profile `local` |

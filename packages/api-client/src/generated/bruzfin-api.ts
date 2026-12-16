@@ -538,6 +538,53 @@ export interface ReviewBulkResult {
   skipped: string[];
 }
 
+export type ImportResultFormat = typeof ImportResultFormat[keyof typeof ImportResultFormat];
+
+
+export const ImportResultFormat = {
+  CSV: 'CSV',
+  XLSX: 'XLSX',
+  OFX: 'OFX',
+} as const;
+
+export interface ImportResult {
+  format: ImportResultFormat;
+  /** Compras lidas */
+  read: number;
+  /** Entraram em "Para revisar" */
+  added: number;
+  /** Já tinham vindo noutra importação */
+  repeated: number;
+  /** Das que entraram, parecem já existir */
+  duplicates: number;
+  /** Sem data ou valor, saldos e zerados */
+  skipped: number;
+}
+
+export type ImportPreviewFormat = typeof ImportPreviewFormat[keyof typeof ImportPreviewFormat];
+
+
+export const ImportPreviewFormat = {
+  CSV: 'CSV',
+  XLSX: 'XLSX',
+  OFX: 'OFX',
+} as const;
+
+export interface ImportPreview {
+  format: ImportPreviewFormat;
+  /** Cabeçalho, ou "Coluna 1"... sem ele */
+  columns: string[];
+  /** Até 5 linhas depois do cabeçalho */
+  sample: string[][];
+  /** @nullable */
+  dateColumn?: number | null;
+  /** @nullable */
+  descriptionColumn?: number | null;
+  /** @nullable */
+  amountColumn?: number | null;
+  rows: number;
+}
+
 /**
  * Código de convite recém-gerado; não é possível vê-lo de novo
  */
@@ -716,13 +763,13 @@ export interface About {
  * Erro no formato Problem Details (RFC 9457)
  */
 export interface Problem {
-  detail?: string;
-  type?: string;
-  status: number;
   /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
   code?: string;
-  title: string;
+  status: number;
+  type?: string;
+  detail?: string;
   instance?: string;
+  title: string;
 }
 
 export type DeleteCategoryParams = {
@@ -754,6 +801,37 @@ export const ListTransactionsDirection = {
   OUT: 'OUT',
   IN: 'IN',
 } as const;
+
+export type ImportStatementParams = {
+/**
+ * Conta ou cartão do extrato
+ */
+accountId: string;
+/**
+ * Coluna da data (a partir de 0); sem as três, usa as reconhecidas
+ */
+dateColumn?: number;
+/**
+ * Coluna da descrição
+ */
+descriptionColumn?: number;
+/**
+ * Coluna do valor
+ */
+amountColumn?: number;
+/**
+ * Valor positivo é compra; padrão: sim em planilha de cartão, não no resto
+ */
+positiveIsExpense?: boolean;
+};
+
+export type ImportStatementBody = {
+  file: Blob | File;
+};
+
+export type PreviewImportBody = {
+  file: Blob | File;
+};
 
 export type GetSummaryParams = {
 /**
@@ -2593,6 +2671,148 @@ return bruzfinFetch<createMerchantResponse>(getCreateMerchantUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(merchantRequest)
+  }
+);}
+
+
+
+export type importStatementResponse200 = {
+  data: ImportResult
+  status: 200
+}
+
+export type importStatementResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type importStatementResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type importStatementResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type importStatementResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type importStatementResponse413 = {
+  data: Problem
+  status: 413
+}
+
+export type importStatementResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type importStatementResponseSuccess = (importStatementResponse200) & {
+  headers: Headers;
+};
+export type importStatementResponseError = (importStatementResponse400 | importStatementResponse401 | importStatementResponse403 | importStatementResponse404 | importStatementResponse413 | importStatementResponse429) & {
+  headers: Headers;
+};
+
+export type importStatementResponse = (importStatementResponseSuccess | importStatementResponseError)
+
+export const getImportStatementUrl = (params: ImportStatementParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/imports?${stringifiedParams}` : `/api/v1/imports`
+}
+
+/**
+ * @summary Põe as compras do extrato na fila "Para revisar"; reenviar o mesmo arquivo não repete nada
+ */
+export const importStatement = async (params: ImportStatementParams,
+    importStatementBody?: ImportStatementBody, options?: Parameters<typeof bruzfinFetch>[1]): Promise<importStatementResponse> => {
+    const formData = new FormData();
+if(importStatementBody?.file !== undefined) {
+ formData.append(`file`, importStatementBody.file);
+ }
+
+  return bruzfinFetch<importStatementResponse>(getImportStatementUrl(params),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+export type previewImportResponse200 = {
+  data: ImportPreview
+  status: 200
+}
+
+export type previewImportResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type previewImportResponse401 = {
+  data: Problem
+  status: 401
+}
+
+export type previewImportResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type previewImportResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type previewImportResponseSuccess = (previewImportResponse200) & {
+  headers: Headers;
+};
+export type previewImportResponseError = (previewImportResponse400 | previewImportResponse401 | previewImportResponse403 | previewImportResponse429) & {
+  headers: Headers;
+};
+
+export type previewImportResponse = (previewImportResponseSuccess | previewImportResponseError)
+
+export const getPreviewImportUrl = () => {
+
+
+
+
+  return `/api/v1/imports/preview`
+}
+
+/**
+ * @summary Como o arquivo foi lido: colunas, primeiras linhas e as colunas reconhecidas
+ */
+export const previewImport = async (previewImportBody?: PreviewImportBody, options?: Parameters<typeof bruzfinFetch>[1]): Promise<previewImportResponse> => {
+    const formData = new FormData();
+if(previewImportBody?.file !== undefined) {
+ formData.append(`file`, previewImportBody.file);
+ }
+
+  return bruzfinFetch<previewImportResponse>(getPreviewImportUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
   }
 );}
 

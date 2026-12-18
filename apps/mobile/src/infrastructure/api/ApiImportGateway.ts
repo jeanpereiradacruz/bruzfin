@@ -148,6 +148,7 @@ export class ApiImportGateway implements ImportGateway {
         ...(changes?.categoryId ? { categoryId: changes.categoryId } : {}),
         ...(changes?.merchantId ? { merchantId: changes.merchantId } : {}),
         ...(changes?.tags ? { tags: [...changes.tags] } : {}),
+        ...(changes?.description ? { description: changes.description } : {}),
       });
       if (response.status === 200) return ok(undefined);
       return err(importFailure(response.status, response.data));

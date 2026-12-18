@@ -8,6 +8,7 @@ import {
   categoriesFor,
   columnOption,
   dayLabel,
+  defaultDescription,
   IMPORT_MAX_BYTES,
   type ImportFile,
   type ImportPreview,
@@ -17,9 +18,11 @@ import {
   type Merchant,
   mappingError,
   needsMapping,
+  REVIEW_DESCRIPTION_MAX,
   REVIEW_ORIGIN_LABELS,
   type ReviewItem,
   readyToAdd,
+  reviewDescription,
   signedAmount,
   suggestionText,
 } from '@bruzfin/core';
@@ -34,6 +37,7 @@ import {
   FormError,
   FormHeader,
   formStyles,
+  Input,
   PrimaryButton,
   SecondaryButton,
 } from '../components/form';
@@ -344,6 +348,8 @@ function ReviewSection({
   const online = useConnection().online;
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
+  // Descrições digitadas ficam aqui para o "Adicionar todos" também usá-las.
+  const [descriptions, setDescriptions] = useState<Readonly<Record<string, string>>>({});
   const items = state.status === 'ready' ? state.value : [];
   const ready = items.filter(readyToAdd);
   const today = isoDate(new Date());
@@ -352,13 +358,32 @@ function ReviewSection({
     if (bulkBusy) return;
     setBulkBusy(true);
     setBulkMessage(null);
-    const result = await imports.confirmAll(ready.map((i) => i.id));
+    // Com descrição digitada, um a um (o lote só leva a sugestão); o resto vai no lote.
+    const described = ready.filter((i) => reviewDescription(descriptions[i.id]) !== null);
+    const plain = ready.filter((i) => !described.includes(i));
+    let confirmed = 0;
+    let skipped = 0;
+    let failure: string | null = null;
+    for (const item of described) {
+      const description = reviewDescription(descriptions[item.id]) ?? undefined;
+      const one = await imports.confirm(item.id, description ? { description } : undefined);
+      if (one.ok) confirmed += 1;
+      else skipped += 1;
+    }
+    if (plain.length > 0) {
+      const result = await imports.confirmAll(plain.map((i) => i.id));
+      if (result.ok) {
+        confirmed += result.value.confirmed;
+        skipped += result.value.skipped;
+      } else {
+        failure = result.error.message;
+      }
+    }
     setBulkBusy(false);
-    if (!result.ok) {
-      setBulkMessage(result.error.message);
+    if (failure && confirmed === 0) {
+      setBulkMessage(failure);
       return;
     }
-    const { confirmed, skipped } = result.value;
     setBulkMessage(
       skipped > 0
         ? `${confirmed} adicionada${confirmed === 1 ? '' : 's'}; ${skipped} continua${skipped === 1 ? '' : 'm'} para revisar.`
@@ -411,6 +436,8 @@ function ReviewSection({
           merchants={merchants}
           today={today}
           online={online}
+          description={descriptions[item.id] ?? ''}
+          onDescription={(text) => setDescriptions((current) => ({ ...current, [item.id]: text }))}
           onChanged={onChanged}
         />
       ))}
@@ -425,6 +452,8 @@ function ReviewCard({
   merchants,
   today,
   online,
+  description,
+  onDescription,
   onChanged,
 }: {
   readonly item: ReviewItem;
@@ -433,10 +462,15 @@ function ReviewCard({
   readonly merchants: readonly Merchant[];
   readonly today: string;
   readonly online: boolean;
+  readonly description: string;
+  readonly onDescription: (text: string) => void;
   readonly onChanged: () => void;
 }) {
   const { theme } = useUnistyles();
   const { imports } = useDependencies();
+  const typed = reviewDescription(description);
+  const withDescription = (changes: { readonly categoryId?: string }) =>
+    typed ? { ...changes, description: typed } : changes;
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -471,7 +505,12 @@ function ReviewCard({
       setChoosing(true);
       return;
     }
-    void finish(() => imports.confirm(item.id));
+    const changes = withDescription({});
+    void finish(() =>
+      Object.keys(changes).length > 0
+        ? imports.confirm(item.id, changes)
+        : imports.confirm(item.id),
+    );
   };
 
   const disabled = busy || !online;
@@ -502,6 +541,19 @@ function ReviewCard({
         </View>
       </View>
 
+      <Field label="Descrição" optional="(opcional)" hint="Para lembrar depois o que foi a compra.">
+        <Input
+          testID={`review-${item.id}-description`}
+          accessibilityLabel={`Descrição de ${item.bankText}`}
+          value={description}
+          maxLength={REVIEW_DESCRIPTION_MAX}
+          placeholder={defaultDescription(item, merchants)}
+          editable={!busy}
+          onChangeText={onDescription}
+          invalid={false}
+        />
+      </Field>
+
       {choosing ? (
         <Field label="Categoria">
           <View style={formStyles.grid}>
@@ -512,7 +564,9 @@ function ReviewCard({
                 label={c.name}
                 selected={false}
                 disabled={disabled}
-                onPress={() => void finish(() => imports.confirm(item.id, { categoryId: c.id }))}
+                onPress={() =>
+                  void finish(() => imports.confirm(item.id, withDescription({ categoryId: c.id })))
+                }
               />
             ))}
           </View>

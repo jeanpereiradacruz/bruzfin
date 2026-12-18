@@ -140,7 +140,7 @@ public final class AccountService implements ListAccountsUseCase, GetAccountUseC
 
     /** A conta que paga a fatura precisa estar visível para o usuário e para todos que veem o cartão. */
     private void checkPayment(AccessScope scope, Account account) {
-        if (account.card() == null) {
+        if (account.card() == null || account.card().paymentAccountId() == null) {
             return;
         }
         Account payer = accounts.find(scope, account.card().paymentAccountId())
@@ -153,12 +153,11 @@ public final class AccountService implements ListAccountsUseCase, GetAccountUseC
         AccountName name = new AccountName(command.name() == null ? "" : command.name());
         CardTerms card = null;
         if (command.type() != null && command.type().isCard()) {
-            if (command.creditLimit() == null || command.closingDay() == null || command.dueDay() == null
-                    || command.paymentAccountId() == null) {
+            if (command.creditLimit() == null || command.closingDay() == null || command.dueDay() == null) {
                 throw new AccountException(Reason.CARD_TERMS_REQUIRED);
             }
             card = new CardTerms(command.creditLimit(), command.closingDay(), command.dueDay(),
-                    new AccountId(command.paymentAccountId()));
+                    command.paymentAccountId() == null ? null : new AccountId(command.paymentAccountId()));
         }
         return new AccountDraft(command.type(), name, command.visibility(), command.includeInTotal(),
                 command.currentBalance(), card);
@@ -173,6 +172,6 @@ public final class AccountService implements ListAccountsUseCase, GetAccountUseC
         return new AccountView(account.id().value(), account.type(), account.name().value(), account.visibility(),
                 account.ownedBy(userId), account.includeInTotal(), balance,
                 card == null ? null : card.creditLimit(), card == null ? null : card.closingDay(),
-                card == null ? null : card.dueDay(), card == null ? null : card.paymentAccountId().value());
+                card == null ? null : card.dueDay(), card == null ? null : card.payment().map(AccountId::value).orElse(null));
     }
 }

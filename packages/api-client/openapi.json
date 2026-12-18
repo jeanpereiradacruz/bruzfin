@@ -83,8 +83,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -93,8 +93,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -179,8 +179,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -189,8 +189,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -238,8 +238,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -248,8 +248,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -336,8 +336,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -346,8 +346,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -395,8 +395,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -405,8 +405,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -493,8 +493,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -503,8 +503,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -552,8 +552,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -562,8 +562,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -640,8 +640,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -650,8 +650,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -699,8 +699,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -709,8 +709,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -771,8 +771,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -781,8 +781,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -869,8 +869,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -879,8 +879,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -957,8 +957,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -967,8 +967,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1025,8 +1025,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1035,8 +1035,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1190,8 +1190,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1200,8 +1200,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1280,8 +1280,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1290,8 +1290,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1367,8 +1367,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1377,8 +1377,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1419,8 +1419,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1429,8 +1429,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1496,8 +1496,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1506,8 +1506,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1557,8 +1557,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1567,8 +1567,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1654,8 +1654,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1664,8 +1664,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1743,8 +1743,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1753,8 +1753,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1802,8 +1802,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1812,8 +1812,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1854,8 +1854,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1864,8 +1864,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1941,8 +1941,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1951,8 +1951,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2081,8 +2081,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2091,8 +2091,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2156,8 +2156,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2166,8 +2166,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2215,8 +2215,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2225,8 +2225,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2324,8 +2324,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2334,8 +2334,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2376,8 +2376,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2386,8 +2386,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2453,8 +2453,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2463,8 +2463,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2515,8 +2515,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2525,8 +2525,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2592,8 +2592,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2602,8 +2602,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2654,8 +2654,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2664,8 +2664,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2731,8 +2731,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2741,8 +2741,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2790,8 +2790,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2800,8 +2800,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2867,8 +2867,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2877,8 +2877,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2956,8 +2956,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2966,8 +2966,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3008,8 +3008,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3018,8 +3018,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3057,8 +3057,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3067,8 +3067,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3177,8 +3177,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3187,8 +3187,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3226,8 +3226,8 @@
               }
             }
           },
-          "429" : {
-            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
+          "403" : {
+            "description" : "Email não confirmado ou acesso negado",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3236,8 +3236,8 @@
               }
             }
           },
-          "403" : {
-            "description" : "Email não confirmado ou acesso negado",
+          "429" : {
+            "description" : "Muitas requisições; veja o cabeçalho Retry-After",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3649,7 +3649,7 @@
           "paymentAccountId" : {
             "type" : "string",
             "format" : "uuid",
-            "description" : "Conta que paga a fatura do cartão"
+            "description" : "Conta que paga a fatura do cartão (opcional)"
           }
         },
         "required" : [ "includeInTotal", "name", "type", "visibility" ]
@@ -3703,7 +3703,7 @@
           "paymentAccountId" : {
             "type" : "string",
             "format" : "uuid",
-            "description" : "Conta que paga a fatura (só cartão)"
+            "description" : "Conta que paga a fatura (só cartão; opcional)"
           }
         },
         "required" : [ "id", "includeInTotal", "name", "ownedByMe", "type", "visibility" ]
@@ -4227,25 +4227,25 @@
         "type" : "object",
         "description" : "Erro no formato Problem Details (RFC 9457)",
         "properties" : {
-          "code" : {
-            "type" : "string",
-            "description" : "Código estável do erro de negócio, quando houver (ex.: household.invite-expired)"
-          },
-          "status" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "type" : {
-            "type" : "string"
-          },
-          "detail" : {
+          "title" : {
             "type" : "string"
           },
           "instance" : {
             "type" : "string"
           },
-          "title" : {
+          "detail" : {
             "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "code" : {
+            "type" : "string",
+            "description" : "Código estável do erro de negócio, quando houver (ex.: household.invite-expired)"
           }
         },
         "required" : [ "status", "title" ]

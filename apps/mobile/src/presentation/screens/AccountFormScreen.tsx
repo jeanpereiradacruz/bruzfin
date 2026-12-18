@@ -258,30 +258,32 @@ function AccountForm({
           <View
             style={styles.field}
             accessibilityRole="radiogroup"
-            accessibilityLabel="Fatura paga pela conta"
+            accessibilityLabel="Fatura paga pela conta (opcional)"
           >
-            <Text style={styles.label}>Fatura paga pela conta</Text>
-            {payers.length === 0 ? (
-              <Text style={styles.hint}>
-                {form.visibility === 'SHARED'
-                  ? 'Cadastre antes uma conta compartilhada (corrente, poupança ou dinheiro) para pagar a fatura.'
-                  : 'Cadastre antes uma conta corrente, poupança ou dinheiro para pagar a fatura.'}
-              </Text>
-            ) : (
-              <View style={styles.options}>
-                {payers.map((payer) => (
-                  <Choice
-                    key={payer.id}
-                    testID={`account-payer-${payer.id}`}
-                    label={payer.name}
-                    detail={ACCOUNT_TYPE_LABELS[payer.type]}
-                    selected={payer.id === paymentAccountId}
-                    onPress={() => update({ paymentAccountId: payer.id }, 'paymentAccountId')}
-                    radio
-                  />
-                ))}
-              </View>
-            )}
+            <Text style={styles.label}>Fatura paga pela conta (opcional)</Text>
+            <Text style={styles.hint}>
+              Só para registrar de onde sai o pagamento. As compras do cartão contam do mesmo jeito.
+            </Text>
+            <View style={styles.options}>
+              <Choice
+                testID="account-payer-none"
+                label="Nenhuma"
+                selected={paymentAccountId === null}
+                onPress={() => update({ paymentAccountId: null }, 'paymentAccountId')}
+                radio
+              />
+              {payers.map((payer) => (
+                <Choice
+                  key={payer.id}
+                  testID={`account-payer-${payer.id}`}
+                  label={payer.name}
+                  detail={ACCOUNT_TYPE_LABELS[payer.type]}
+                  selected={payer.id === paymentAccountId}
+                  onPress={() => update({ paymentAccountId: payer.id }, 'paymentAccountId')}
+                  radio
+                />
+              ))}
+            </View>
             {errors.paymentAccountId ? (
               <Text style={styles.fieldError}>{errors.paymentAccountId}</Text>
             ) : null}

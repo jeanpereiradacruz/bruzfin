@@ -29,7 +29,8 @@ export type CardTerms = {
   readonly creditLimit: Money;
   readonly closingDay: number;
   readonly dueDay: number;
-  readonly paymentAccountId: string;
+  /** Opcional: o foco são as compras do cartão. */
+  readonly paymentAccountId: string | null;
 };
 
 /** Conta (com saldo) ou cartão (com `card`), como o usuário a vê. */

@@ -20,7 +20,7 @@ record AccountResponse(
         @Schema(description = "Limite (só cartão)", example = "5000.00") String creditLimit,
         @Schema(description = "Dia de fechamento (só cartão)") Integer closingDay,
         @Schema(description = "Dia de vencimento (só cartão)") Integer dueDay,
-        @Schema(description = "Conta que paga a fatura (só cartão)") UUID paymentAccountId) {
+        @Schema(description = "Conta que paga a fatura (só cartão; opcional)") UUID paymentAccountId) {
 
     static AccountResponse from(AccountView view) {
         return new AccountResponse(view.id(), view.type(), view.name(), view.visibility(), view.ownedByMe(),

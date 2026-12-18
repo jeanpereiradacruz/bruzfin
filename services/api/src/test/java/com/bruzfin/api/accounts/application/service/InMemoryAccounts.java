@@ -42,7 +42,7 @@ final class InMemoryAccounts implements AccountRepository {
     @Override
     public void update(Account account) {
         boolean hidesFromCardViewers = account.visibility() == Visibility.PRIVATE && rows.values().stream()
-                .filter(c -> c.card() != null && c.card().paymentAccountId().equals(account.id()))
+                .filter(c -> c.card() != null && account.id().equals(c.card().paymentAccountId()))
                 .anyMatch(c -> c.visibility() == Visibility.SHARED || !c.ownerId().equals(account.ownerId()));
         if (hidesFromCardViewers) {
             throw new AccountException(Reason.PAYS_SOMEONE_ELSES_CARD);
@@ -52,7 +52,7 @@ final class InMemoryAccounts implements AccountRepository {
 
     @Override
     public void delete(AccountId id) {
-        if (rows.values().stream().anyMatch(c -> c.card() != null && c.card().paymentAccountId().equals(id))) {
+        if (rows.values().stream().anyMatch(c -> c.card() != null && id.equals(c.card().paymentAccountId()))) {
             throw new AccountException(Reason.PAYS_A_CARD);
         }
         rows.remove(id);

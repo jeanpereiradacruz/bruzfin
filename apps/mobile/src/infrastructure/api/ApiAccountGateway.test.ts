@@ -89,6 +89,7 @@ describe('ApiAccountGateway', () => {
     respond(200, [
       { ...checking, creditLimit: null, closingDay: null, dueDay: null, paymentAccountId: null },
       { ...card, currentBalance: null },
+      { ...card, id: 'card-2', currentBalance: null, paymentAccountId: null },
     ]);
 
     const result = await gateway.list();
@@ -98,6 +99,7 @@ describe('ApiAccountGateway', () => {
     expect(result.ok && result.value[0]?.card).toBeNull();
     expect(result.ok && result.value[1]?.balance).toBeNull();
     expect(result.ok && result.value[1]?.card?.closingDay).toBe(10);
+    expect(result.ok && result.value[2]?.card?.paymentAccountId).toBeNull();
   });
 
   it('cria conta enviando o saldo como texto decimal, sem campos de cartão', async () => {
@@ -140,6 +142,22 @@ describe('ApiAccountGateway', () => {
     expect(updated.ok).toBe(true);
     expect(put.mock.calls[0]?.[0]).toBe('http://localhost:8080/api/v1/accounts/card-1');
     expect(sentBody(put)).toMatchObject({ creditLimit: '5000.00', closingDay: 10, dueDay: 17 });
+
+    const noPayer = respond(200, card);
+    await gateway.update('card-1', {
+      type: 'CREDIT_CARD',
+      name: 'Cartão',
+      visibility: 'PRIVATE',
+      includeInTotal: false,
+      balance: null,
+      card: {
+        creditLimit: Money.fromCents(500000),
+        closingDay: 10,
+        dueDay: 17,
+        paymentAccountId: null,
+      },
+    });
+    expect(sentBody(noPayer)).not.toHaveProperty('paymentAccountId');
 
     const del = respond(204);
     expect(await gateway.remove('card-1')).toEqual({ ok: true, value: undefined });

@@ -112,13 +112,12 @@ export const validateAccountForm = (
     if (closingDay === null) errors.closingDay = 'Dia de 1 a 31.';
     const dueDay = parseDay(input.dueDay);
     if (dueDay === null) errors.dueDay = 'Dia de 1 a 31.';
-    if (!input.paymentAccountId) errors.paymentAccountId = 'Escolha a conta que paga a fatura.';
-    if (limit.ok && closingDay !== null && dueDay !== null && input.paymentAccountId) {
+    if (limit.ok && closingDay !== null && dueDay !== null) {
       card = {
         creditLimit: limit.value,
         closingDay,
         dueDay,
-        paymentAccountId: input.paymentAccountId,
+        paymentAccountId: input.paymentAccountId || null,
       };
     }
   } else {

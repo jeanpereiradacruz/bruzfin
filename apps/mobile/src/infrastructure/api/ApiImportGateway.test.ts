@@ -20,7 +20,9 @@ const respond = (status: number, body?: unknown) => {
 const file = { uri: 'file:///extrato.csv', name: 'extrato.csv', mimeType: 'text/csv', size: 100 };
 
 describe('ApiImportGateway', () => {
-  const gateway = new ApiImportGateway();
+  const uploaded = new Blob(['OFXHEADER:100']);
+  const upload = jest.fn((_file: unknown) => uploaded);
+  const gateway = new ApiImportGateway(upload);
 
   it('lista a fila com valor em centavos e sugestão', async () => {
     respond(200, [
@@ -59,6 +61,20 @@ describe('ApiImportGateway', () => {
       'http://localhost:8080/api/v1/imports?accountId=acc-1&dateColumn=0&descriptionColumn=2&amountColumn=1',
     );
     expect(init?.body).toBeInstanceOf(FormData);
+    expect(upload).toHaveBeenCalledWith(file);
+  });
+
+  it('arquivo que não dá para ler no celular não vira erro de conexão', async () => {
+    const fetchMock = respond(200, {});
+    const broken = new ApiImportGateway(() => {
+      throw new Error('arquivo sumiu do cache');
+    });
+
+    expect(await broken.preview(file)).toEqual({
+      ok: false,
+      error: expect.objectContaining({ code: 'import.file' }),
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('prévia: colunas reconhecidas viram o mapeamento; faltando uma, null', async () => {

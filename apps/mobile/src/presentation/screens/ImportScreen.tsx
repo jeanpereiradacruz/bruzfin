@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_TYPE_LABELS,
   type Account,
   type Category,
   COLUMN_ROLE_LABELS,
@@ -187,6 +188,7 @@ function StatementCard({
                     key={a.id}
                     testID={`import-account-${a.id}`}
                     label={a.name}
+                    detail={ACCOUNT_TYPE_LABELS[a.type]}
                     selected={a.id === accountId}
                     onPress={() => setChosenAccount(a.id)}
                   />

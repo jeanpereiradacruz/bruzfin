@@ -45,6 +45,9 @@ describe('tela Importar', () => {
       await screen.findByText('Tudo revisado. Novas compras aparecem aqui.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('import-account-acc-card')).toBeSelected();
+    expect(screen.getByTestId('import-account-acc-card')).toHaveAccessibleName(
+      /Cartão de crédito$/,
+    );
     await fireEvent.press(screen.getByTestId('import-pick'));
 
     expect(await screen.findByText('Colunas: Data · Histórico · Valor')).toBeOnTheScreen();

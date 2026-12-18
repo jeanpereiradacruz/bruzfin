@@ -41,7 +41,7 @@ public record ColumnMapping(int date, int description, int amount) {
                 k -> k.startsWith("DATA ") || k.startsWith("DATE ") || k.equals("DT") || k.startsWith("DT "));
         date.ifPresent(taken::add);
         Optional<Integer> amount = find(keys, taken, k -> k.equals("VALOR") || k.equals("AMOUNT"),
-                k -> (k.contains("VALOR") || k.contains("AMOUNT") || k.contains("QUANTIA")) && !k.contains("SALDO"));
+                k -> amountWord(k) && inReais(k), k -> amountWord(k) && !foreign(k));
         amount.ifPresent(taken::add);
         Optional<Integer> description = find(keys, taken, DESCRIPTION_WORDS::contains,
                 k -> DESCRIPTION_WORDS.stream().anyMatch(w -> (" " + k + " ").contains(" " + w + " ")));
@@ -49,6 +49,23 @@ public record ColumnMapping(int date, int description, int amount) {
             return Optional.empty();
         }
         return Optional.of(new ColumnMapping(date.get(), description.get(), amount.get()));
+    }
+
+    private static boolean amountWord(String key) {
+        return (key.contains("VALOR") || key.contains("AMOUNT") || key.contains("QUANTIA")) && !key.contains("SALDO");
+    }
+
+    /** "Valor (em R$)", "Valor BRL", "Valor em reais": a coluna em reais vence as outras (ex.: fatura do C6). */
+    private static boolean inReais(String key) {
+        String spaced = " " + key + " ";
+        return spaced.contains(" R ") || spaced.contains(" BRL ") || spaced.contains(" REAIS ");
+    }
+
+    /** Coluna em dólar ou cotação: nunca é o valor lançado. */
+    private static boolean foreign(String key) {
+        String spaced = " " + key + " ";
+        return spaced.contains(" US ") || spaced.contains(" USD ") || spaced.contains(" DOLAR ")
+                || spaced.contains(" DOLARES ") || spaced.contains(" COTACAO ");
     }
 
     @SafeVarargs

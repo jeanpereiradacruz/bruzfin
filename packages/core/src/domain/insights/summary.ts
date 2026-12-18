@@ -3,7 +3,7 @@ import { Money } from '../money/money';
 import { dayLabel } from '../transactions/dates';
 import type { Direction, Transaction } from '../transactions/transaction';
 
-/** Filtro "Lar · Só eu": tudo o que o usuário vê no lar, ou só o que ele mesmo lançou. */
+/** Filtro "Lar · Só eu" pela visibilidade da conta: contas compartilhadas do lar, ou só as privadas do usuário. */
 export type SummaryScope = 'HOUSEHOLD' | 'MINE';
 
 export const SUMMARY_SCOPE_LABELS: Record<SummaryScope, string> = {
@@ -52,12 +52,11 @@ export const spendingShare = (summary: MonthSummary, c: CategorySpending): numbe
   return top?.isPositive() ? c.spent.ratioTo(top) : 0;
 };
 
-/** Os lançamentos do escopo: com "Só eu", apenas os do usuário. */
+/** Os lançamentos do escopo: "Lar" fica com as contas compartilhadas; "Só eu", com as privadas do usuário. */
 export const inScope = (
   transactions: readonly Transaction[],
   scope: SummaryScope,
-): readonly Transaction[] =>
-  scope === 'MINE' ? transactions.filter((t) => t.createdByMe) : transactions;
+): readonly Transaction[] => transactions.filter((t) => (scope === 'MINE' ? !t.shared : t.shared));
 
 export type TransactionDay = {
   readonly date: string;

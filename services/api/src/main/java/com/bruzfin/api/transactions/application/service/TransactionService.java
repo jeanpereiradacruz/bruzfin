@@ -9,6 +9,7 @@ import com.bruzfin.api.transactions.application.port.out.EntryAccounts;
 import com.bruzfin.api.transactions.application.port.out.EntryCatalog;
 import com.bruzfin.api.transactions.application.port.out.TransactionRepository;
 import com.bruzfin.api.transactions.domain.EntryDetails;
+import com.bruzfin.api.transactions.domain.EntryVisibility;
 import com.bruzfin.api.transactions.domain.TransactionEntry;
 import com.bruzfin.api.transactions.domain.TransactionEntry.AccountRef;
 import com.bruzfin.api.transactions.domain.TransactionException;
@@ -143,6 +144,7 @@ public final class TransactionService implements TransactionUseCases {
     private static TransactionView view(TransactionEntry e, UUID userId) {
         EntryDetails d = e.details();
         return new TransactionView(e.id(), e.accountId(), d.direction(), d.amount(), d.description(), d.merchantId(),
-                d.categoryId(), d.date(), d.tags(), e.createdBy().equals(userId));
+                d.categoryId(), d.date(), d.tags(), e.createdBy().equals(userId),
+                e.visibility() == EntryVisibility.SHARED);
     }
 }

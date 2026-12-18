@@ -26,6 +26,8 @@ export type Transaction = {
   readonly date: string;
   readonly tags: readonly string[];
   readonly createdByMe: boolean;
+  /** A conta é compartilhada com o lar (filtro Lar); se não, é privada do usuário (Só eu). */
+  readonly shared: boolean;
 };
 
 /** Tipos de categoria aceitos em cada direção: transferência/fatura serve para as duas. */

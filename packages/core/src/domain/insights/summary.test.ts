@@ -60,6 +60,7 @@ const tx = (
     date,
     tags: [],
     createdByMe: mine,
+    shared: !mine,
   }) satisfies Transaction;
 
 describe('resumo do mês', () => {
@@ -97,12 +98,13 @@ describe('lista de lançamentos', () => {
     ]);
   });
 
-  it('totais e "Só eu"', () => {
+  it('totais; "Só eu" = contas privadas, "Lar" = compartilhadas', () => {
     const totals = listTotals(list);
     expect(totals.out.cents).toBe(27727);
     expect(totals.in.cents).toBe(850000);
     expect(totals.net.cents).toBe(822273);
     expect(inScope(list, 'MINE').map((t) => t.id)).toEqual(['a']);
-    expect(inScope(list, 'HOUSEHOLD')).toHaveLength(3);
+    expect(inScope(list, 'HOUSEHOLD').map((t) => t.id)).not.toContain('a');
+    expect(inScope(list, 'HOUSEHOLD')).toHaveLength(list.length - 1);
   });
 });

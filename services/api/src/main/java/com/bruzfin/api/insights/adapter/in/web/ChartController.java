@@ -112,7 +112,7 @@ class ChartController {
             @RequestParam(required = false) @Pattern(regexp = ChartRequest.MONTH) String from,
             @Parameter(description = "Mês final AAAA-MM (só no personalizado)")
             @RequestParam(required = false) @Pattern(regexp = ChartRequest.MONTH) String to,
-            @Parameter(description = "HOUSEHOLD: tudo o que o usuário vê no lar; MINE: só o que ele lançou")
+            @Parameter(description = "HOUSEHOLD: contas compartilhadas do lar; MINE: contas privadas do usuário")
             @RequestParam(defaultValue = "HOUSEHOLD") SummaryScope scope) {
         return ChartResponse.Data.from(charts.data(AccessScopeHolder.require(),
                 ChartRequest.config(type, data, groupBy, period, from, to), scope));

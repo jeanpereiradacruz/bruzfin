@@ -31,9 +31,9 @@ public interface TransactionQueries {
     record EntryMatch(UUID id, LocalDate date) {
     }
 
-    /** Lançamento para os gráficos. {@code merchantId} é nulo quando não veio de um estabelecimento cadastrado. */
+    /** Lançamento para os gráficos; {@code shared} diz se veio de conta compartilhada. {@code merchantId} é nulo quando não veio de um estabelecimento cadastrado. */
     record EntryFacts(UUID id, boolean income, BigDecimal amount, UUID categoryId, UUID merchantId, UUID accountId,
-            UUID createdBy, LocalDate date, List<String> tags) {
+            boolean shared, LocalDate date, List<String> tags) {
 
         public EntryFacts {
             tags = List.copyOf(tags);
@@ -45,8 +45,8 @@ public interface TransactionQueries {
         }
     }
 
-    /** O mínimo para somar: direção, valor, categoria, quem lançou e a data. */
-    record EntryAmount(UUID id, boolean income, BigDecimal amount, UUID categoryId, UUID createdBy, LocalDate date) {
+    /** O mínimo para somar: direção, valor, categoria, se a conta é compartilhada e a data. */
+    record EntryAmount(UUID id, boolean income, BigDecimal amount, UUID categoryId, boolean shared, LocalDate date) {
 
         @Override
         public String toString() {

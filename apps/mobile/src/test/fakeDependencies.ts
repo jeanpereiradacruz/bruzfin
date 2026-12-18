@@ -460,6 +460,7 @@ export const createFakeDependencies = (
     id,
     ...draft,
     createdByMe: true,
+    shared: true,
   });
   /** Gateway em memória: as telas usam o `TransactionService` de verdade (validação inclusa). */
   const transactionsGateway = {
@@ -514,7 +515,7 @@ export const createFakeDependencies = (
     summary: jest.fn(
       async (month: string, scope: SummaryScope): Promise<Result<MonthSummary, SummaryError>> => {
         const rows = transactionRows.filter(
-          (t) => t.date.startsWith(month) && (scope === 'HOUSEHOLD' || t.createdByMe),
+          (t) => t.date.startsWith(month) && (scope === 'MINE' ? !t.shared : t.shared),
         );
         const kindOf = (id: string) => categoryRows.find((c) => c.id === id)?.kind;
         let income = Money.zero();

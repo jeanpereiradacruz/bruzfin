@@ -46,7 +46,7 @@ public record Account(@Identity AccountId id, UUID householdId, UUID ownerId, Ac
         if (draft.visibility() != visibility && !ownedBy(actorId)) {
             throw new AccountException(AccountException.Reason.VISIBILITY_OWNER_ONLY);
         }
-        if (draft.card() != null && draft.card().paymentAccountId().equals(id)) {
+        if (draft.card() != null && id.equals(draft.card().paymentAccountId())) {
             throw new AccountException(AccountException.Reason.INVALID_PAYMENT_ACCOUNT);
         }
         return new Account(id, householdId, ownerId, draft.type(), draft.name(), draft.visibility(),

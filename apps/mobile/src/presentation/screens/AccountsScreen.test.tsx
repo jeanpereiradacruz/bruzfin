@@ -124,7 +124,7 @@ describe('formulário de conta ou cartão', () => {
     expect(mockFake.accountsGateway.create).not.toHaveBeenCalled();
     expect(screen.getByText('Informe o limite do cartão.')).toBeOnTheScreen();
     expect(screen.getAllByText('Dia de 1 a 31.')).toHaveLength(2);
-    expect(screen.getByText('Escolha a conta que paga a fatura.')).toBeOnTheScreen();
+    expect(screen.getByTestId('account-payer-none')).toBeSelected();
 
     await fireEvent.press(screen.getByTestId('account-visibility-PRIVATE'));
     expect(screen.getByTestId('account-payer-acc-mine')).toBeOnTheScreen();
@@ -148,6 +148,30 @@ describe('formulário de conta ou cartão', () => {
         paymentAccountId: 'acc-mine',
       },
     });
+  });
+
+  it('novo cartão sem conta pagadora', async () => {
+    mockFake = createFakeDependencies('success', { signedIn: true, accounts: [] });
+    await renderRouter('./src/app', { initialUrl: '/conta' });
+
+    await fireEvent.press(await screen.findByTestId('account-type-CREDIT_CARD'));
+    await fireEvent.changeText(screen.getByTestId('account-name'), 'Cartão C6');
+    await fireEvent.changeText(screen.getByTestId('account-credit-limit'), '5.000');
+    await fireEvent.changeText(screen.getByTestId('account-closing-day'), '5');
+    await fireEvent.changeText(screen.getByTestId('account-due-day'), '12');
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar cartão' }));
+
+    expect(mockFake.accountsGateway.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'CREDIT_CARD',
+        card: {
+          creditLimit: Money.fromCents(500000),
+          closingDay: 5,
+          dueDay: 12,
+          paymentAccountId: null,
+        },
+      }),
+    );
   });
 
   it('exclui depois de confirmar; recusa da API aparece na tela', async () => {

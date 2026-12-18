@@ -153,17 +153,21 @@ public final class JdbcAccountRepository implements AccountRepository {
         params.put("creditLimit", card == null ? null : card.creditLimit());
         params.put("closingDay", card == null ? null : card.closingDay());
         params.put("dueDay", card == null ? null : card.dueDay());
-        params.put("payment", card == null ? null : card.paymentAccountId().value());
+        params.put("payment", card == null ? null : card.payment().map(AccountId::value).orElse(null));
         params.put("createdAt", account.createdAt().atOffset(ZoneOffset.UTC));
         params.put("updatedAt", account.updatedAt().atOffset(ZoneOffset.UTC));
         return params;
+    }
+
+    private static AccountId paymentAccount(UUID id) {
+        return id == null ? null : new AccountId(id);
     }
 
     private static Account account(ResultSet rs, int row) throws SQLException {
         AccountType type = AccountType.valueOf(rs.getString("type"));
         CardTerms card = type.isCard()
                 ? new CardTerms(rs.getBigDecimal("credit_limit"), rs.getInt("closing_day"), rs.getInt("due_day"),
-                        new AccountId(rs.getObject("payment_account_id", UUID.class)))
+                        paymentAccount(rs.getObject("payment_account_id", UUID.class)))
                 : null;
         return new Account(new AccountId(rs.getObject("id", UUID.class)), rs.getObject("household_id", UUID.class),
                 rs.getObject("owner_id", UUID.class), type, new AccountName(rs.getString("name")),

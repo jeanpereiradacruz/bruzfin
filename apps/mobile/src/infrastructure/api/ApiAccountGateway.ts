@@ -92,16 +92,12 @@ export const toAccount = (dto: AccountDto): Account => {
     includeInTotal: dto.includeInTotal,
     balance: dto.type === 'CREDIT_CARD' ? null : (money(dto.currentBalance) ?? Money.zero()),
     card:
-      dto.type === 'CREDIT_CARD' &&
-      creditLimit &&
-      dto.closingDay != null &&
-      dto.dueDay != null &&
-      dto.paymentAccountId != null
+      dto.type === 'CREDIT_CARD' && creditLimit && dto.closingDay != null && dto.dueDay != null
         ? {
             creditLimit,
             closingDay: dto.closingDay,
             dueDay: dto.dueDay,
-            paymentAccountId: dto.paymentAccountId,
+            paymentAccountId: dto.paymentAccountId ?? null,
           }
         : null,
   };
@@ -118,7 +114,7 @@ export const toRequest = (draft: AccountDraft): AccountRequest => ({
         creditLimit: draft.card.creditLimit.toDecimalString(),
         closingDay: draft.card.closingDay,
         dueDay: draft.card.dueDay,
-        paymentAccountId: draft.card.paymentAccountId,
+        ...(draft.card.paymentAccountId ? { paymentAccountId: draft.card.paymentAccountId } : {}),
       }
     : {}),
 });

@@ -66,6 +66,18 @@ describe('validateAccountForm', () => {
     });
   });
 
+  it('cartão sem conta pagadora', () => {
+    const result = validateAccountForm({
+      ...emptyAccountForm('CREDIT_CARD'),
+      name: 'Cartão',
+      creditLimit: '5000',
+      closingDay: '10',
+      dueDay: '17',
+    });
+
+    expect(result.ok && result.value.card?.paymentAccountId).toBeNull();
+  });
+
   it('cartão incompleto ou inválido: um erro por campo', () => {
     const result = validateAccountForm({
       ...emptyAccountForm('CREDIT_CARD'),
@@ -81,7 +93,6 @@ describe('validateAccountForm', () => {
         creditLimit: 'O limite precisa ser maior que zero.',
         closingDay: 'Dia de 1 a 31.',
         dueDay: 'Dia de 1 a 31.',
-        paymentAccountId: 'Escolha a conta que paga a fatura.',
       },
     });
   });

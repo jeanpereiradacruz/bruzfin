@@ -380,7 +380,7 @@ export interface AccountRequest {
      * @maximum 31
      */
   dueDay?: number;
-  /** Conta que paga a fatura do cartão */
+  /** Conta que paga a fatura do cartão (opcional) */
   paymentAccountId?: string;
 }
 
@@ -421,7 +421,7 @@ export interface Account {
   closingDay?: number;
   /** Dia de vencimento (só cartão) */
   dueDay?: number;
-  /** Conta que paga a fatura (só cartão) */
+  /** Conta que paga a fatura (só cartão; opcional) */
   paymentAccountId?: string;
 }
 
@@ -763,13 +763,13 @@ export interface About {
  * Erro no formato Problem Details (RFC 9457)
  */
 export interface Problem {
+  title: string;
+  instance?: string;
+  detail?: string;
+  type?: string;
+  status: number;
   /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
   code?: string;
-  status: number;
-  type?: string;
-  detail?: string;
-  instance?: string;
-  title: string;
 }
 
 export type DeleteCategoryParams = {

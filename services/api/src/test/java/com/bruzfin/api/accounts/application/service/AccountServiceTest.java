@@ -113,6 +113,21 @@ class AccountServiceTest {
     }
 
     @Test
+    @DisplayName("cartão sem conta pagadora: criar, editar e remover a conta pagadora")
+    void cardWithoutPaymentAccount() {
+        AccountView payer = service.create(OWNER, checking("Conta", Visibility.SHARED, "0"));
+
+        AccountView card = service.create(MEMBER, card(Visibility.PRIVATE, null));
+        assertThat(card.paymentAccountId()).isNull();
+        assertThat(card.creditLimit()).hasToString("5000.00");
+
+        assertThat(service.update(MEMBER, card.id(), card(Visibility.PRIVATE, payer.id())).paymentAccountId())
+                .isEqualTo(payer.id());
+        assertThat(service.update(MEMBER, card.id(), card(Visibility.PRIVATE, null)).paymentAccountId()).isNull();
+        service.delete(OWNER, payer.id());
+    }
+
+    @Test
     @DisplayName("conta que paga cartão não é excluída nem escondida de quem vê o cartão")
     void payerIsProtected() {
         AccountView payer = service.create(OWNER, checking("Conta", Visibility.SHARED, "0"));

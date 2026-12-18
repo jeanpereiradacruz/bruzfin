@@ -29,7 +29,7 @@ record AccountRequest(
         Integer closingDay,
         @Schema(description = "Dia de vencimento da fatura", minimum = "1", maximum = "31") @Min(1) @Max(31)
         Integer dueDay,
-        @Schema(description = "Conta que paga a fatura do cartão") UUID paymentAccountId) {
+        @Schema(description = "Conta que paga a fatura do cartão (opcional)") UUID paymentAccountId) {
 
     static final String AMOUNT = "^-?\\d{1,12}(\\.\\d{1,2})?$";
     static final String POSITIVE_AMOUNT = "^\\d{1,12}(\\.\\d{1,2})?$";

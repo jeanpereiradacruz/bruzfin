@@ -276,6 +276,24 @@ class AccountsIT {
     }
 
     @Test
+    @DisplayName("cartão sem conta pagadora; pôr e tirar a conta pagadora depois")
+    void cardWithoutPayer() {
+        AccessScope owner = household(1).getFirst();
+        AccountView card = as(owner, () -> accounts.create(owner, card(Visibility.SHARED, null)));
+        assertThat(card.paymentAccountId()).isNull();
+
+        AccountView payer = as(owner, () -> accounts.create(owner, checking(Visibility.SHARED)));
+        assertThat(as(owner, () -> accounts.update(owner, card.id(), card(Visibility.SHARED, payer.id())))
+                .paymentAccountId()).isEqualTo(payer.id());
+        assertThat(as(owner, () -> accounts.update(owner, card.id(), card(Visibility.SHARED, null)))
+                .paymentAccountId()).isNull();
+        assertThat(admin().queryForObject(
+                "select count(*) from account where id = ? and payment_visibility is null and payment_owner_id is null",
+                Integer.class, card.id())).isOne();
+        run(owner, () -> accounts.delete(owner, payer.id()));
+    }
+
+    @Test
     @DisplayName("quem já tem contas no lar automático não troca de lar por convite")
     void accountsBlockLeavingHousehold() {
         AccessScope host = household(1).getFirst();

@@ -23,6 +23,7 @@ const bread: Transaction = {
   date: isoDate(new Date()),
   tags: [],
   createdByMe: true,
+  shared: true,
 };
 
 const at = (hours: number, minutes: number) => {

@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 class ChartResultTest {
 
     private static final YearMonth NOW = YearMonth.of(2026, 12);
-    private static final UUID ME = UUID.randomUUID();
-    private static final UUID PARTNER = UUID.randomUUID();
+    private static final boolean SHARED = true;
+    private static final boolean PRIVATE = false;
     private static final UUID FOOD = UUID.randomUUID();
     private static final UUID FUN = UUID.randomUUID();
     private static final UUID SALARY = UUID.randomUUID();
@@ -39,12 +39,12 @@ class ChartResultTest {
         return new ChartConfig(type, data, groupBy, period, null, null);
     }
 
-    private static ChartFact out(String amount, UUID category, YearMonth month, UUID who, String... tags) {
-        return new ChartFact(false, new BigDecimal(amount), category, null, CHECKING, who, month, List.of(tags));
+    private static ChartFact out(String amount, UUID category, YearMonth month, boolean shared, String... tags) {
+        return new ChartFact(false, new BigDecimal(amount), category, null, CHECKING, shared, month, List.of(tags));
     }
 
-    private static ChartFact in(String amount, YearMonth month, UUID who) {
-        return new ChartFact(true, new BigDecimal(amount), SALARY, null, CHECKING, who, month, List.of());
+    private static ChartFact in(String amount, YearMonth month, boolean shared) {
+        return new ChartFact(true, new BigDecimal(amount), SALARY, null, CHECKING, shared, month, List.of());
     }
 
     private static List<String> values(ChartSeries s) {
@@ -90,31 +90,31 @@ class ChartResultTest {
     }
 
     @Test
-    @DisplayName("entradas x saídas e saldo por mês, sem transferências; Só eu filtra por quem lançou")
+    @DisplayName("entradas x saídas e saldo por mês, sem transferências; Lar = contas compartilhadas, Só eu = privadas")
     void inOutAndBalance() {
         List<ChartFact> facts = List.of(
-                in("8500.00", NOW, PARTNER),
-                out("200.00", FOOD, NOW, ME),
-                out("50.00", FOOD, NOW, PARTNER),
-                out("616.27", TRANSFER, NOW, ME),
-                out("99.90", FUN, NOW.minusMonths(1), ME),
-                out("10.00", FUN, NOW.minusMonths(7), ME));
+                in("8500.00", NOW, SHARED),
+                out("200.00", FOOD, NOW, PRIVATE),
+                out("50.00", FOOD, NOW, SHARED),
+                out("616.27", TRANSFER, NOW, PRIVATE),
+                out("99.90", FUN, NOW.minusMonths(1), PRIVATE),
+                out("10.00", FUN, NOW.minusMonths(7), PRIVATE));
         ChartConfig inOut = config(ChartType.BAR, ChartData.IN_OUT, ChartGrouping.NONE, ChartPeriod.LAST_6_MONTHS);
 
-        ChartResult household = ChartResult.of(inOut, NOW, SummaryScope.HOUSEHOLD, ME, facts, LABELS);
+        ChartResult household = ChartResult.of(inOut, NOW, SummaryScope.HOUSEHOLD, facts, LABELS);
         assertThat(household.months()).hasSize(6);
         assertThat(household.series()).extracting(ChartSeries::key).containsExactly("in", "out");
-        assertThat(values(household.series().get(1))).containsExactly("0.00", "0.00", "0.00", "0.00", "99.90",
-                "250.00");
+        assertThat(values(household.series().get(1))).containsExactly("0.00", "0.00", "0.00", "0.00", "0.00",
+                "50.00");
         assertThat(household.series().get(0).total()).isEqualByComparingTo("8500.00");
 
-        ChartResult mine = ChartResult.of(inOut, NOW, SummaryScope.MINE, ME, facts, LABELS);
+        ChartResult mine = ChartResult.of(inOut, NOW, SummaryScope.MINE, facts, LABELS);
         assertThat(mine.series().get(0).total()).isEqualByComparingTo("0");
         assertThat(mine.series().get(1).total()).isEqualByComparingTo("299.90");
 
         ChartResult balance = ChartResult.of(config(ChartType.LINE, ChartData.BALANCE, ChartGrouping.NONE,
-                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, ME, facts, LABELS);
-        assertThat(values(balance.series().getFirst())).containsExactly("8250.00");
+                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, facts, LABELS);
+        assertThat(values(balance.series().getFirst())).containsExactly("8450.00");
     }
 
     @Test
@@ -126,11 +126,11 @@ class ChartResultTest {
         for (int i = 0; i < cats.length; i++) {
             cats[i] = UUID.randomUUID();
             names.put(cats[i], new ChartLabels.Category("C" + i, false));
-            facts.add(out((i + 1) + "0.00", cats[i], NOW, ME));
+            facts.add(out((i + 1) + "0.00", cats[i], NOW, SHARED));
         }
         ChartLabels labels = new ChartLabels(names, LABELS.merchants(), LABELS.accounts());
         ChartResult result = ChartResult.of(config(ChartType.DONUT, ChartData.OUT, ChartGrouping.CATEGORY,
-                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, ME, facts, labels);
+                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, facts, labels);
 
         assertThat(result.series()).extracting(ChartSeries::label).containsExactly("C6", "C5", "C4", "C3", "C2",
                 "Outros");
@@ -141,24 +141,24 @@ class ChartResultTest {
     @DisplayName("por tag (conta em cada tag), estabelecimento e conta, com grupos para o que falta")
     void otherGroupings() {
         List<ChartFact> facts = List.of(
-                out("30.00", FOOD, NOW, ME, "mercado", "casa"),
-                out("20.00", FOOD, NOW, ME),
-                new ChartFact(false, new BigDecimal("12.90"), FOOD, BAKERY, CARD, ME, NOW, List.of()));
+                out("30.00", FOOD, NOW, SHARED, "mercado", "casa"),
+                out("20.00", FOOD, NOW, SHARED),
+                new ChartFact(false, new BigDecimal("12.90"), FOOD, BAKERY, CARD, SHARED, NOW, List.of()));
 
         ChartResult tags = ChartResult.of(config(ChartType.BAR, ChartData.OUT, ChartGrouping.TAG,
-                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, ME, facts, LABELS);
+                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, facts, LABELS);
         // O lançamento com duas tags conta nas duas; "Sem tag" soma os outros dois.
         assertThat(tags.series()).extracting(ChartSeries::label).containsExactly("Sem tag", "#casa", "#mercado");
         assertThat(tags.series().getFirst().total()).isEqualByComparingTo("32.90");
         assertThat(tags.series().get(1).total()).isEqualByComparingTo("30.00");
 
         ChartResult merchants = ChartResult.of(config(ChartType.BAR, ChartData.OUT, ChartGrouping.MERCHANT,
-                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, ME, facts, LABELS);
+                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, facts, LABELS);
         assertThat(merchants.series()).extracting(ChartSeries::label)
                 .containsExactly("Sem estabelecimento", "Padaria Bom Grão");
 
         ChartResult accounts = ChartResult.of(config(ChartType.DONUT, ChartData.OUT, ChartGrouping.ACCOUNT,
-                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, ME, facts, LABELS);
+                ChartPeriod.THIS_MONTH), NOW, SummaryScope.HOUSEHOLD, facts, LABELS);
         assertThat(accounts.series()).extracting(ChartSeries::label).containsExactly("Conta corrente",
                 "Cartão da casa");
         assertThat(accounts.series().getFirst().key()).isEqualTo(CHECKING.toString());

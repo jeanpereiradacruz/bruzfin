@@ -42,6 +42,7 @@ const entry = (
   date: today,
   tags: [],
   createdByMe: true,
+  shared: true,
   ...extra,
 });
 
@@ -57,6 +58,8 @@ const rows = [
   entry('Salário', 'IN', 850000, 'cat-salary', { createdByMe: false }),
   entry('Pagamento da fatura', 'OUT', 100000, 'cat-transfer'),
   entry('Mês passado', 'OUT', 1234, 'cat-fun', { date: `${lastMonth}-15` }),
+  // Cartão "Só minha": fica fora do Lar e é o único no "Só eu".
+  entry('Uber', 'OUT', 3000, 'cat-fun', { shared: false }),
 ];
 
 const openHome = () => renderRouter('./src/app', { initialUrl: '/' });
@@ -86,7 +89,7 @@ describe('tela Início', () => {
     expect(mockFake.summaryGateway.summary).toHaveBeenCalledWith(thisMonth, 'HOUSEHOLD');
   });
 
-  it('"Só eu" mostra só o que o usuário lançou', async () => {
+  it('"Só eu" mostra só as contas privadas do usuário', async () => {
     mockFake = createFakeDependencies('success', {
       signedIn: true,
       accounts: [testChecking],
@@ -100,11 +103,12 @@ describe('tela Início', () => {
 
     expect(
       await screen.findByLabelText(
-        'Saldo do mês − R$ 240,00, entradas mais R$ 0,00, saídas menos R$ 240,00',
+        'Saldo do mês − R$ 30,00, entradas mais R$ 0,00, saídas menos R$ 30,00',
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('home-alert-cat-food')).toBeNull();
-    expect(screen.queryByTestId('transaction-Padaria do vizinho')).toBeNull();
+    expect(screen.getByTestId('transaction-Uber')).toBeOnTheScreen();
+    expect(screen.queryByTestId('transaction-Mercado')).toBeNull();
     expect(mockFake.summaryGateway.summary).toHaveBeenLastCalledWith(thisMonth, 'MINE');
   });
 

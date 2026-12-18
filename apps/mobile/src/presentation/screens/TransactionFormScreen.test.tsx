@@ -31,6 +31,7 @@ const bread: Transaction = {
   date: '2026-11-02',
   tags: ['padaria'],
   createdByMe: true,
+  shared: true,
 };
 
 const open = (url = '/nova-compra') => renderRouter('./src/app', { initialUrl: url });

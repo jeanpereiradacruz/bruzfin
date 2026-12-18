@@ -107,6 +107,7 @@ class TransactionServiceTest {
         assertThat(view.tags()).containsExactly("compras-do-mes", "mercado");
         assertThat(tagIds.getValue()).containsOnlyKeys("compras-do-mes", "mercado");
         assertThat(view.createdByMe()).isTrue();
+        assertThat(view.shared()).as("conta privada").isFalse();
     }
 
     @Test

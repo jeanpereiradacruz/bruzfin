@@ -36,8 +36,8 @@ public record MonthSummary(YearMonth month, SummaryScope scope, BigDecimal incom
         return income.subtract(expense);
     }
 
-    /** Soma os lançamentos visíveis; com "Só eu", apenas os lançados por {@code userId}. */
-    public static MonthSummary of(YearMonth month, SummaryScope scope, UUID userId, Collection<Movement> movements,
+    /** Soma os lançamentos visíveis que entram no filtro (contas compartilhadas ou só as do usuário). */
+    public static MonthSummary of(YearMonth month, SummaryScope scope, Collection<Movement> movements,
             Collection<SpendingCategory> categories) {
         Map<UUID, SpendingCategory> byId = categories.stream()
                 .collect(Collectors.toMap(SpendingCategory::id, Function.identity()));
@@ -45,7 +45,7 @@ public record MonthSummary(YearMonth month, SummaryScope scope, BigDecimal incom
         BigDecimal expense = BigDecimal.ZERO.setScale(2);
         Map<UUID, BigDecimal> spent = new HashMap<>();
         for (Movement m : movements) {
-            if (scope == SummaryScope.MINE && !m.createdBy().equals(userId)) {
+            if (!scope.includes(m.shared())) {
                 continue;
             }
             SpendingCategory category = byId.get(m.categoryId());

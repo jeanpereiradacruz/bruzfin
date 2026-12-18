@@ -31,7 +31,7 @@ public final class SummaryService implements SummaryUseCase {
             throw new InsightsException(Reason.INVALID_MONTH);
         }
         SummaryScope effective = filter == null ? SummaryScope.HOUSEHOLD : filter;
-        return transactions.execute(status -> MonthSummary.of(month, effective, scope.userId(),
+        return transactions.execute(status -> MonthSummary.of(month, effective,
                 sources.movements(scope, month), sources.categories(household)));
     }
 }

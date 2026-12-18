@@ -166,7 +166,7 @@ class ChartsIT {
     }
 
     @Test
-    @DisplayName("números com visibilidade, Só eu, sem transferência, por categoria e por tag")
+    @DisplayName("Lar = contas compartilhadas, Só eu = privadas próprias, sem transferência, por categoria e por tag")
     void data() {
         List<AccessScope> home = household(2);
         AccessScope me = home.get(0);
@@ -176,7 +176,8 @@ class ChartsIT {
         UUID salary = category(me, "Salário").id();
         UUID transfer = category(me, "Transferência / fatura").id();
         AccountView shared = account(me, "Conta da casa", Visibility.SHARED);
-        AccountView partnersOwn = account(partner, "Conta dela", Visibility.PRIVATE);
+        AccountView partnersOwn = account(partner, "Conta privada", Visibility.PRIVATE);
+        AccountView myOwn = account(me, "Meu cartão", Visibility.PRIVATE);
         LocalDate day = MONTH.atDay(2);
 
         entry(me, shared, Direction.OUT, food, "200.00", day, List.of("mercado"));
@@ -184,25 +185,28 @@ class ChartsIT {
         entry(partner, shared, Direction.IN, salary, "8500.00", day, List.of());
         entry(me, shared, Direction.OUT, transfer, "616.27", day, List.of());
         entry(partner, partnersOwn, Direction.OUT, food, "999.00", day, List.of("mercado"));
+        entry(me, myOwn, Direction.OUT, food, "30.00", day, List.of());
+        entry(me, myOwn, Direction.OUT, transfer, "100.00", day, List.of());
 
         ChartResult byCategory = as(me, () -> charts.data(me,
                 november(ChartType.DONUT, ChartData.OUT, ChartGrouping.CATEGORY), SummaryScope.HOUSEHOLD));
         assertThat(byCategory.series()).extracting(ChartSeries::label).containsExactly("Alimentação", "Lazer");
-        assertThat(byCategory.series().getFirst().total()).as("sem o privado dela").isEqualByComparingTo("200.00");
+        assertThat(byCategory.series().getFirst().total()).as("sem contas privadas").isEqualByComparingTo("200.00");
 
         ChartResult mineOnly = as(me, () -> charts.data(me,
                 november(ChartType.BAR, ChartData.IN_OUT, ChartGrouping.NONE), SummaryScope.MINE));
         assertThat(mineOnly.series().get(0).total()).isEqualByComparingTo("0");
-        assertThat(mineOnly.series().get(1).total()).as("sem a transferência").isEqualByComparingTo("200.00");
+        assertThat(mineOnly.series().get(1).total()).as("só a conta privada, sem a transferência").isEqualByComparingTo("30.00");
 
-        ChartResult hers = as(partner, () -> charts.data(partner,
+        ChartResult byTag = as(partner, () -> charts.data(partner,
                 november(ChartType.BAR, ChartData.OUT, ChartGrouping.TAG), SummaryScope.HOUSEHOLD));
-        assertThat(hers.series()).extracting(ChartSeries::label).containsExactly("#mercado", "Sem tag");
-        assertThat(hers.series().getFirst().total()).as("ela vê o próprio privado").isEqualByComparingTo("1199.00");
+        assertThat(byTag.series()).extracting(ChartSeries::label).containsExactly("#mercado", "Sem tag");
+        assertThat(byTag.series().getFirst().total()).isEqualByComparingTo("200.00");
 
-        ChartResult byAccount = as(partner, () -> charts.data(partner,
-                november(ChartType.DONUT, ChartData.OUT, ChartGrouping.ACCOUNT), SummaryScope.HOUSEHOLD));
-        assertThat(byAccount.series()).extracting(ChartSeries::label).containsExactly("Conta dela", "Conta da casa");
+        ChartResult othersOwn = as(partner, () -> charts.data(partner,
+                november(ChartType.DONUT, ChartData.OUT, ChartGrouping.ACCOUNT), SummaryScope.MINE));
+        assertThat(othersOwn.series()).extracting(ChartSeries::label).containsExactly("Conta privada");
+        assertThat(othersOwn.series().getFirst().total()).isEqualByComparingTo("999.00");
     }
 
     @Test

@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 class MonthSummaryTest {
 
     private static final YearMonth MONTH = YearMonth.of(2026, 11);
-    private static final UUID ME = UUID.randomUUID();
-    private static final UUID PARTNER = UUID.randomUUID();
+    private static final boolean SHARED = true;
+    private static final boolean PRIVATE = false;
     private static final SpendingCategory FOOD = category("Alimentação", SpendingCategory.Kind.EXPENSE, "400.00");
     private static final SpendingCategory FUN = category("Lazer", SpendingCategory.Kind.EXPENSE, null);
     private static final SpendingCategory HEALTH = category("Saúde", SpendingCategory.Kind.EXPENSE, "100.00");
@@ -26,34 +26,34 @@ class MonthSummaryTest {
         return new SpendingCategory(UUID.randomUUID(), name, "OTHER", kind, limit == null ? null : new BigDecimal(limit));
     }
 
-    private static Movement out(SpendingCategory c, String amount, UUID by) {
-        return new Movement(false, new BigDecimal(amount), c.id(), by);
+    private static Movement out(SpendingCategory c, String amount, boolean shared) {
+        return new Movement(false, new BigDecimal(amount), c.id(), shared);
     }
 
-    private static Movement in(SpendingCategory c, String amount, UUID by) {
-        return new Movement(true, new BigDecimal(amount), c.id(), by);
+    private static Movement in(SpendingCategory c, String amount, boolean shared) {
+        return new Movement(true, new BigDecimal(amount), c.id(), shared);
     }
 
     private static final List<Movement> MOVEMENTS = List.of(
-            out(FOOD, "214.37", ME), out(FOOD, "100.00", PARTNER), out(FUN, "59.00", ME), out(HEALTH, "80.00", PARTNER),
-            in(SALARY, "8500.00", PARTNER), out(TRANSFER, "616.27", ME), in(TRANSFER, "616.27", ME));
+            out(FOOD, "214.37", PRIVATE), out(FOOD, "100.00", SHARED), out(FUN, "59.00", PRIVATE), out(HEALTH, "80.00", SHARED),
+            in(SALARY, "8500.00", SHARED), out(TRANSFER, "616.27", PRIVATE), in(TRANSFER, "616.27", PRIVATE));
 
     @Test
-    @DisplayName("lar: soma entradas e saídas, ignora 'Não conta nos gastos' e ordena as categorias pelo gasto")
+    @DisplayName("lar: só contas compartilhadas, ignora 'Não conta nos gastos' e ordena as categorias pelo gasto")
     void household() {
-        MonthSummary s = MonthSummary.of(MONTH, SummaryScope.HOUSEHOLD, ME, MOVEMENTS, ALL);
+        MonthSummary s = MonthSummary.of(MONTH, SummaryScope.HOUSEHOLD, MOVEMENTS, ALL);
 
         assertThat(s.income()).isEqualByComparingTo("8500.00");
-        assertThat(s.expense()).isEqualByComparingTo("453.37");
-        assertThat(s.balance()).isEqualByComparingTo("8046.63");
-        assertThat(s.categories()).extracting(CategorySpending::name).containsExactly("Alimentação", "Saúde", "Lazer");
-        assertThat(s.categories().getFirst().spent()).isEqualByComparingTo("314.37");
+        assertThat(s.expense()).isEqualByComparingTo("180.00");
+        assertThat(s.balance()).isEqualByComparingTo("8320.00");
+        assertThat(s.categories()).extracting(CategorySpending::name).containsExactly("Alimentação", "Saúde");
+        assertThat(s.categories().getFirst().spent()).isEqualByComparingTo("100.00");
     }
 
     @Test
-    @DisplayName("só eu: apenas o que o usuário lançou")
+    @DisplayName("só eu: apenas as contas privadas do usuário")
     void mine() {
-        MonthSummary s = MonthSummary.of(MONTH, SummaryScope.MINE, ME, MOVEMENTS, ALL);
+        MonthSummary s = MonthSummary.of(MONTH, SummaryScope.MINE, MOVEMENTS, ALL);
 
         assertThat(s.income()).isEqualByComparingTo("0");
         assertThat(s.expense()).isEqualByComparingTo("273.37");
@@ -64,7 +64,9 @@ class MonthSummaryTest {
     @Test
     @DisplayName("limite: percentual para baixo e alerta a partir de 80%; sem limite, nada")
     void limits() {
-        MonthSummary s = MonthSummary.of(MONTH, SummaryScope.HOUSEHOLD, ME, MOVEMENTS, ALL);
+        List<Movement> shared = MOVEMENTS.stream()
+                .map(m -> new Movement(m.income(), m.amount(), m.categoryId(), SHARED)).toList();
+        MonthSummary s = MonthSummary.of(MONTH, SummaryScope.HOUSEHOLD, shared, ALL);
         CategorySpending food = s.categories().get(0);
         CategorySpending health = s.categories().get(1);
         CategorySpending fun = s.categories().get(2);
@@ -83,7 +85,7 @@ class MonthSummaryTest {
     @Test
     @DisplayName("mês vazio: tudo zero, com duas casas")
     void empty() {
-        MonthSummary s = MonthSummary.of(MONTH, SummaryScope.HOUSEHOLD, ME, List.of(), ALL);
+        MonthSummary s = MonthSummary.of(MONTH, SummaryScope.HOUSEHOLD, List.of(), ALL);
 
         assertThat(s.income().toPlainString()).isEqualTo("0.00");
         assertThat(s.balance().toPlainString()).isEqualTo("0.00");

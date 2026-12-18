@@ -116,7 +116,7 @@ public final class ChartService implements ChartUseCases {
         List<YearMonth> months = config.months(current);
         SummaryScope effective = filter == null ? SummaryScope.HOUSEHOLD : filter;
         // Não é só leitura: o primeiro acesso do lar grava as categorias padrão.
-        return transactions.execute(status -> ChartResult.of(config, current, effective, scope.userId(),
+        return transactions.execute(status -> ChartResult.of(config, current, effective,
                 sources.facts(scope, months.getFirst(), months.getLast()), sources.labels(scope)));
     }
 

@@ -34,7 +34,7 @@ public final class ModuleChartSources implements ChartSources {
     public List<ChartFact> facts(AccessScope viewer, YearMonth first, YearMonth last) {
         return transactions.between(viewer, first.atDay(1), last.plusMonths(1).atDay(1)).stream()
                 .map(e -> new ChartFact(e.income(), e.amount(), e.categoryId(), e.merchantId(), e.accountId(),
-                        e.createdBy(), YearMonth.from(e.date()), e.tags()))
+                        e.shared(), YearMonth.from(e.date()), e.tags()))
                 .toList();
     }
 

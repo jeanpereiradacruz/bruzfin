@@ -13,6 +13,7 @@ const purchase = {
   date: '2026-11-02',
   tags: ['mercado'],
   createdByMe: true,
+  shared: true,
 };
 
 const respond = (status: number, body?: unknown) => {

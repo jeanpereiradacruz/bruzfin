@@ -94,6 +94,7 @@ export const toTransaction = (dto: TransactionResponse): Transaction => {
     date: dto.date,
     tags: dto.tags,
     createdByMe: dto.createdByMe,
+    shared: dto.shared,
   };
 };
 

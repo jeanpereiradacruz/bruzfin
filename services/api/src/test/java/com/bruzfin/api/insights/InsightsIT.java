@@ -117,7 +117,7 @@ class InsightsIT {
     }
 
     @Test
-    @DisplayName("lar e só eu, sem lançamentos privados de outro membro, sem transferências e com o alerta de 80%")
+    @DisplayName("lar = contas compartilhadas, só eu = contas privadas próprias, sem transferências e com o alerta de 80%")
     void summary() {
         List<AccessScope> home = household(2);
         AccessScope me = home.get(0);
@@ -130,6 +130,7 @@ class InsightsIT {
         UUID transfer = category(me, "Transferência / fatura").id();
         AccountView shared = account(me, Visibility.SHARED);
         AccountView partnersOwn = account(partner, Visibility.PRIVATE);
+        AccountView myOwn = account(me, Visibility.PRIVATE);
         LocalDate day = MONTH.atDay(2);
 
         entry(me, shared, Direction.OUT, food.id(), "200.00", day);
@@ -137,21 +138,23 @@ class InsightsIT {
         entry(partner, shared, Direction.IN, salary, "8500.00", day);
         entry(me, shared, Direction.OUT, transfer, "616.27", day);
         entry(partner, partnersOwn, Direction.OUT, food.id(), "999.00", day);
+        entry(me, myOwn, Direction.OUT, food.id(), "40.00", day);
         entry(me, shared, Direction.OUT, food.id(), "70.00", MONTH.plusMonths(1).atDay(1));
 
         MonthSummary household = summary(me, SummaryScope.HOUSEHOLD);
         assertThat(household.income()).isEqualByComparingTo("8500.00");
-        assertThat(household.expense()).as("sem a transferência e sem o privado dela").isEqualByComparingTo("250.00");
+        assertThat(household.expense()).as("sem a transferência e sem contas privadas").isEqualByComparingTo("250.00");
         CategorySpending foodSpending = household.categories().getFirst();
         assertThat(foodSpending.limitPercent()).isEqualTo(83);
         assertThat(foodSpending.nearLimit()).isTrue();
 
         MonthSummary mine = summary(me, SummaryScope.MINE);
         assertThat(mine.income()).isEqualByComparingTo("0");
-        assertThat(mine.expense()).isEqualByComparingTo("200.00");
+        assertThat(mine.expense()).as("só a conta privada do usuário").isEqualByComparingTo("40.00");
 
-        assertThat(summary(partner, SummaryScope.HOUSEHOLD).expense()).as("ela vê o próprio privado")
-                .isEqualByComparingTo("1249.00");
+        assertThat(summary(partner, SummaryScope.HOUSEHOLD).expense()).isEqualByComparingTo("250.00");
+        assertThat(summary(partner, SummaryScope.MINE).expense()).as("o privado do outro membro só aparece para ele")
+                .isEqualByComparingTo("999.00");
         assertThat(summary(stranger, SummaryScope.HOUSEHOLD).expense()).isEqualByComparingTo("0");
     }
 }

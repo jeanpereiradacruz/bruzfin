@@ -64,6 +64,8 @@ export interface Transaction {
   tags: string[];
   /** Foi o usuário quem lançou */
   createdByMe: boolean;
+  /** A conta é compartilhada com o lar (filtro Lar); se não, é privada do usuário (Só eu) */
+  shared: boolean;
 }
 
 export interface TagRequest {
@@ -763,13 +765,13 @@ export interface About {
  * Erro no formato Problem Details (RFC 9457)
  */
 export interface Problem {
-  title: string;
   instance?: string;
-  detail?: string;
-  type?: string;
-  status: number;
+  title: string;
   /** Código estável do erro de negócio, quando houver (ex.: household.invite-expired) */
   code?: string;
+  status: number;
+  type?: string;
+  detail?: string;
 }
 
 export type DeleteCategoryParams = {
@@ -839,7 +841,7 @@ export type GetSummaryParams = {
  */
 month: string;
 /**
- * HOUSEHOLD: tudo o que o usuário vê no lar; MINE: só o que ele lançou
+ * HOUSEHOLD: contas compartilhadas do lar; MINE: contas privadas do usuário
  */
 scope?: GetSummaryScope;
 };
@@ -868,7 +870,7 @@ from?: string;
  */
 to?: string;
 /**
- * HOUSEHOLD: tudo o que o usuário vê no lar; MINE: só o que ele lançou
+ * HOUSEHOLD: contas compartilhadas do lar; MINE: contas privadas do usuário
  */
 scope?: GetChartDataScope;
 };

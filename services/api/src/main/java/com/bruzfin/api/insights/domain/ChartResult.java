@@ -24,7 +24,7 @@ public record ChartResult(List<YearMonth> months, List<ChartSeries> series) {
         series = List.copyOf(series);
     }
 
-    public static ChartResult of(ChartConfig config, YearMonth current, SummaryScope scope, UUID userId,
+    public static ChartResult of(ChartConfig config, YearMonth current, SummaryScope scope,
             List<ChartFact> facts, ChartLabels labels) {
         Objects.requireNonNull(config, "config");
         List<YearMonth> months = config.months(current);
@@ -33,7 +33,7 @@ public record ChartResult(List<YearMonth> months, List<ChartSeries> series) {
 
         Predicate<ChartFact> counted = f -> index.containsKey(f.month())
                 && !isTransfer(labels, f.categoryId())
-                && (scope != SummaryScope.MINE || f.createdBy().equals(userId));
+                && scope.includes(f.shared());
         List<ChartFact> kept = facts.stream().filter(counted).toList();
 
         List<ChartSeries> series = switch (config.data()) {

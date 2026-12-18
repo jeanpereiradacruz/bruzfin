@@ -84,7 +84,7 @@ public final class JdbcTransactionRepository implements TransactionRepository {
     @Override
     public List<EntryAmount> amounts(AccessScope viewer, YearMonth month) {
         return jdbc.sql("""
-                        select e.id, e.direction, e.amount, e.category_id, e.created_by, e.occurred_on
+                        select e.id, e.direction, e.amount, e.category_id, e.visibility, e.occurred_on
                         from transaction_entry e
                         where %s and e.occurred_on >= :from and e.occurred_on < :to""".formatted(VISIBLE))
                 .params(viewer(viewer))
@@ -92,7 +92,7 @@ public final class JdbcTransactionRepository implements TransactionRepository {
                 .param("to", month.plusMonths(1).atDay(1))
                 .query((rs, row) -> new EntryAmount(rs.getObject("id", UUID.class),
                         Direction.valueOf(rs.getString("direction")) == Direction.IN, rs.getBigDecimal("amount"),
-                        rs.getObject("category_id", UUID.class), rs.getObject("created_by", UUID.class),
+                        rs.getObject("category_id", UUID.class), shared(rs),
                         rs.getObject("occurred_on", LocalDate.class)))
                 .list();
     }
@@ -100,7 +100,7 @@ public final class JdbcTransactionRepository implements TransactionRepository {
     @Override
     public List<EntryFacts> facts(AccessScope viewer, LocalDate from, LocalDate toExclusive) {
         return jdbc.sql("""
-                        select e.id, e.direction, e.amount, e.category_id, e.merchant_id, e.account_id, e.created_by,
+                        select e.id, e.direction, e.amount, e.category_id, e.merchant_id, e.account_id, e.visibility,
                             e.occurred_on,
                             array(select t.name from transaction_entry_tag et join tag t on t.id = et.tag_id
                                   where et.entry_id = e.id order by t.name) as tags
@@ -112,7 +112,7 @@ public final class JdbcTransactionRepository implements TransactionRepository {
                 .query((rs, row) -> new EntryFacts(rs.getObject("id", UUID.class),
                         Direction.valueOf(rs.getString("direction")) == Direction.IN, rs.getBigDecimal("amount"),
                         rs.getObject("category_id", UUID.class), rs.getObject("merchant_id", UUID.class),
-                        rs.getObject("account_id", UUID.class), rs.getObject("created_by", UUID.class),
+                        rs.getObject("account_id", UUID.class), shared(rs),
                         rs.getObject("occurred_on", LocalDate.class), tags(rs.getArray("tags"))))
                 .list();
     }
@@ -239,6 +239,10 @@ public final class JdbcTransactionRepository implements TransactionRepository {
                     .params(entry.id(), tagId, entry.householdId())
                     .update();
         }
+    }
+
+    private static boolean shared(ResultSet rs) throws SQLException {
+        return EntryVisibility.valueOf(rs.getString("visibility")) == EntryVisibility.SHARED;
     }
 
     private static Map<String, Object> viewer(AccessScope viewer) {

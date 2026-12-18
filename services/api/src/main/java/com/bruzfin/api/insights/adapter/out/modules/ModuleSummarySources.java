@@ -27,7 +27,7 @@ public final class ModuleSummarySources implements SummarySources {
     @Override
     public List<Movement> movements(AccessScope viewer, YearMonth month) {
         return transactions.month(viewer, month).stream()
-                .map(e -> new Movement(e.income(), e.amount(), e.categoryId(), e.createdBy()))
+                .map(e -> new Movement(e.income(), e.amount(), e.categoryId(), e.shared()))
                 .toList();
     }
 

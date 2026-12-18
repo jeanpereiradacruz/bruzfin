@@ -30,6 +30,7 @@ const entry = (
   date: today,
   tags: [],
   createdByMe: true,
+  shared: true,
   ...extra,
 });
 

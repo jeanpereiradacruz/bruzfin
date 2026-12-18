@@ -45,7 +45,7 @@ class SummaryController {
     SummaryResponse get(
             @Parameter(description = "Mês no formato AAAA-MM", example = "2026-11", required = true)
             @RequestParam String month,
-            @Parameter(description = "HOUSEHOLD: tudo o que o usuário vê no lar; MINE: só o que ele lançou")
+            @Parameter(description = "HOUSEHOLD: contas compartilhadas do lar; MINE: contas privadas do usuário")
             @RequestParam(defaultValue = "HOUSEHOLD") SummaryScope scope) {
         return SummaryResponse.from(summary.summary(AccessScopeHolder.require(), month(month), scope));
     }

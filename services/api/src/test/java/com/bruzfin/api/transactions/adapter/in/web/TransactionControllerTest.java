@@ -60,7 +60,7 @@ class TransactionControllerTest {
     private static final UUID CATEGORY = UUID.randomUUID();
     private static final TransactionView PURCHASE = new TransactionView(ID, ACCOUNT, Direction.OUT,
             new BigDecimal("214.37"), "Supermercado", null, CATEGORY, LocalDate.of(2026, 11, 2),
-            List.of("mercado"), true);
+            List.of("mercado"), true, true);
     private static final String BODY = """
             {"accountId":"%s","direction":"OUT","amount":"%s","description":"Supermercado",
              "categoryId":"%s","date":"2026-11-02","tags":["#Mercado"]}""";
@@ -112,7 +112,8 @@ class TransactionControllerTest {
                 .andExpect(jsonPath("$[0].direction").value("OUT"))
                 .andExpect(jsonPath("$[0].date").value("2026-11-02"))
                 .andExpect(jsonPath("$[0].tags[0]").value("mercado"))
-                .andExpect(jsonPath("$[0].createdByMe").value(true));
+                .andExpect(jsonPath("$[0].createdByMe").value(true))
+                .andExpect(jsonPath("$[0].shared").value(true));
     }
 
     @ParameterizedTest

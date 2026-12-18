@@ -26,6 +26,7 @@ const SAVED: Transaction = {
   date: '2026-11-02',
   tags: [],
   createdByMe: true,
+  shared: true,
 };
 
 const gateway = (): TransactionGateway => ({

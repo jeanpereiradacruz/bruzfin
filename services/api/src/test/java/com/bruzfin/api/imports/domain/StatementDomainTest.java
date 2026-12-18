@@ -56,6 +56,18 @@ class StatementDomainTest {
     }
 
     @Test
+    @DisplayName("fatura com valor em dólar e em reais (C6): usa a coluna em reais, nunca dólar nem cotação")
+    void reaisOverDollars() {
+        assertThat(ColumnMapping.detect(List.of("Data de Compra", "Nome no Cartão", "Final do Cartão", "Categoria",
+                "Descrição", "Parcela", "Valor (em US$)", "Cotação (em R$)", "Valor (em R$)")))
+                .contains(new ColumnMapping(0, 4, 8));
+        assertThat(ColumnMapping.detect(List.of("Data", "Descrição", "Valor USD", "Valor BRL")))
+                .contains(new ColumnMapping(0, 1, 3));
+        assertThat(ColumnMapping.detect(List.of("Data", "Descrição", "Valor em dólar", "Valor da compra")))
+                .contains(new ColumnMapping(0, 1, 3));
+    }
+
+    @Test
     @DisplayName("colunas repetidas ou negativas são recusadas")
     void invalidMapping() {
         assertThatThrownBy(() -> new ColumnMapping(0, 0, 1)).isInstanceOfSatisfying(ImportsException.class,

@@ -31,6 +31,8 @@ export type ReviewChanges = {
   readonly categoryId?: string;
   readonly merchantId?: string;
   readonly tags?: readonly string[];
+  /** O que foi a compra, nas palavras de quem revisa; vazio fica com o padrão da API. */
+  readonly description?: string;
 };
 
 /** Porta para a importação (`/api/v1/imports`) e a fila "Para revisar" (`/api/v1/review`). */

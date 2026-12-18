@@ -36,6 +36,19 @@ export const REVIEW_ORIGIN_LABELS: Readonly<Record<ReviewOrigin, string>> = {
 export const readyToAdd = (item: ReviewItem): boolean =>
   !item.duplicate && item.categoryId !== null;
 
+/** Limite da descrição do lançamento (igual ao da API). */
+export const REVIEW_DESCRIPTION_MAX = 60;
+
+/** Descrição digitada na revisão: sem espaços nas pontas e no limite; vazia vira `null` (fica o padrão). */
+export const reviewDescription = (text: string | undefined): string | null => {
+  const trimmed = (text ?? '').trim().slice(0, REVIEW_DESCRIPTION_MAX).trim();
+  return trimmed === '' ? null : trimmed;
+};
+
+/** O que o lançamento vai ter de descrição se ninguém escrever: o estabelecimento sugerido ou o texto do banco. */
+export const defaultDescription = (item: ReviewItem, merchants: readonly Merchant[]): string =>
+  merchants.find((m) => m.id === item.merchantId)?.name ?? item.bankText;
+
 /** "Sugestão: Padaria Bom Grão · Alimentação"; sem sugestão, o que falta escolher. */
 export const suggestionText = (
   item: ReviewItem,

@@ -170,6 +170,54 @@ describe('tela Importar', () => {
     expect(await screen.findByText('Para revisar (2)')).toBeOnTheScreen();
   });
 
+  it('descrição digitada vai no lançamento; vazia fica com o padrão', async () => {
+    mockFake = createFakeDependencies('success', {
+      signedIn: true,
+      accounts: [testChecking],
+      review: [item({ id: 'r-1' }), item({ id: 'r-2', categoryId: null, suggestion: 'NONE' })],
+    });
+    await open();
+
+    const field = await screen.findByTestId('review-r-1-description');
+    expect(field.props.placeholder).toBe('Compra aprovada em PADARIA BOM GRAO');
+    await fireEvent.changeText(field, '  Pão para o café da manhã  ');
+    await fireEvent.press(screen.getByTestId('review-r-1-add'));
+    await waitFor(() =>
+      expect(mockFake.importsGateway.confirm).toHaveBeenCalledWith('r-1', {
+        description: 'Pão para o café da manhã',
+      }),
+    );
+
+    await fireEvent.changeText(screen.getByTestId('review-r-2-description'), 'Presente da sogra');
+    await fireEvent.press(screen.getByTestId('review-r-2-add'));
+    await fireEvent.press(await screen.findByTestId('review-r-2-category-cat-food'));
+    await waitFor(() =>
+      expect(mockFake.importsGateway.confirm).toHaveBeenCalledWith('r-2', {
+        categoryId: 'cat-food',
+        description: 'Presente da sogra',
+      }),
+    );
+  });
+
+  it('adicionar todos usa a descrição digitada em cada item', async () => {
+    mockFake = createFakeDependencies('success', {
+      signedIn: true,
+      accounts: [testChecking],
+      review: [item({ id: 'r-1' }), item({ id: 'r-2' }), item({ id: 'r-3' })],
+    });
+    await open();
+
+    await fireEvent.changeText(await screen.findByTestId('review-r-2-description'), 'Remédio');
+    await fireEvent.changeText(screen.getByTestId('review-r-3-description'), '   ');
+    await fireEvent.press(screen.getByTestId('review-add-all'));
+
+    await waitFor(() =>
+      expect(mockFake.importsGateway.confirmAll).toHaveBeenCalledWith(['r-1', 'r-3']),
+    );
+    expect(mockFake.importsGateway.confirm).toHaveBeenCalledWith('r-2', { description: 'Remédio' });
+    expect(await screen.findByText('3 adicionadas.')).toBeOnTheScreen();
+  });
+
   it('Início avisa quantas compras esperam revisão e leva para Importar', async () => {
     mockFake = createFakeDependencies('success', {
       signedIn: true,

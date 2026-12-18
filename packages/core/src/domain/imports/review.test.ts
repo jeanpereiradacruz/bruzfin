@@ -3,6 +3,7 @@ import type { Category, Merchant } from '../catalog/catalog';
 import { Money } from '../money/money';
 import {
   columnOption,
+  defaultDescription,
   type ImportPreview,
   importSummary,
   mappingError,
@@ -10,6 +11,7 @@ import {
   pendingLabel,
   type ReviewItem,
   readyToAdd,
+  reviewDescription,
   suggestionText,
 } from './review';
 
@@ -64,6 +66,20 @@ describe('fila Para revisar', () => {
     expect(readyToAdd(item())).toBe(true);
     expect(readyToAdd(item({ duplicate: true }))).toBe(false);
     expect(readyToAdd(item({ categoryId: null }))).toBe(false);
+  });
+
+  it('descrição digitada: sem espaços nas pontas, até 60 caracteres; vazia fica com o padrão', () => {
+    expect(reviewDescription('  Almoço com cliente  ')).toBe('Almoço com cliente');
+    expect(reviewDescription('   ')).toBeNull();
+    expect(reviewDescription(undefined)).toBeNull();
+    expect(reviewDescription('x'.repeat(70))).toHaveLength(60);
+  });
+
+  it('descrição padrão: estabelecimento sugerido ou texto do banco', () => {
+    expect(defaultDescription(item(), merchants)).toBe('Padaria Bom Grão');
+    expect(defaultDescription(item({ merchantId: null }), merchants)).toBe(
+      'Compra aprovada em PADARIA BOM GRAO',
+    );
   });
 
   it('aviso do Início no singular e no plural', () => {

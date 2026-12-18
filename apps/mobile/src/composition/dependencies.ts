@@ -28,6 +28,7 @@ import { ApiTransactionGateway } from '../infrastructure/api/ApiTransactionGatew
 import { ExpoAuthSessionGateway } from '../infrastructure/auth/ExpoAuthSessionGateway';
 import { AUTH_REDIRECT_URI, readAppConfig } from '../infrastructure/config/env';
 import { pickStatementFile } from '../infrastructure/files/pickStatementFile';
+import { statementUpload } from '../infrastructure/files/statementUpload';
 import { clearOfflineDataOnSessionEnd } from '../infrastructure/offline/clearOnSessionEnd';
 import { EncryptedResponseCache } from '../infrastructure/offline/EncryptedResponseCache';
 import { expoCacheFilesDriver, expoCipherDriver } from '../infrastructure/offline/expoDrivers';
@@ -158,7 +159,7 @@ export const createAppDependencies = (): AppDependencies => {
     transactions: new TransactionService(new ApiTransactionGateway(), () => isoDate(new Date())),
     summary: new ApiSummaryGateway(),
     charts: new ApiChartGateway(),
-    imports: new ApiImportGateway(),
+    imports: new ApiImportGateway(statementUpload),
     pickFile: pickStatementFile,
     connection,
     bootstrap: async () => {

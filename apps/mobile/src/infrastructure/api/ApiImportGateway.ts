@@ -60,14 +60,6 @@ export const toPreview = (dto: ImportPreviewDto): ImportPreview => ({
   rows: dto.rows,
 });
 
-/** No React Native, o arquivo vai no FormData como `{ uri, name, type }` (o fetch lê do disco). */
-const filePart = (file: ImportFile): Blob =>
-  ({
-    uri: file.uri,
-    name: file.name,
-    type: file.mimeType ?? 'application/octet-stream',
-  }) as unknown as Blob;
-
 const FILE_PROBLEMS = new Set([
   'imports.empty-file',
   'imports.file-too-large',
@@ -122,8 +114,24 @@ export const importFailure = (status: number, data: unknown): ImportError => {
 
 const unavailable = () => err(domainError('import.unavailable', UNAVAILABLE));
 
+/** Monta a parte do FormData com o arquivo (no app: `statementUpload`). */
+export type FileUpload = (file: ImportFile) => Blob;
+
+const unreadable = () =>
+  err(domainError('import.file', 'Não foi possível ler o arquivo. Escolha de novo.'));
+
 /** Adapter do `ImportGateway` sobre o cliente gerado pelo orval. */
 export class ApiImportGateway implements ImportGateway {
+  constructor(private readonly upload: FileUpload) {}
+
+  /** Erro ao ler o arquivo no celular não é falta de conexão. */
+  private part(file: ImportFile): Blob | null {
+    try {
+      return this.upload(file);
+    } catch {
+      return null;
+    }
+  }
   async pending(): Promise<Result<readonly ReviewItem[], ImportError>> {
     try {
       const response = await listReview();
@@ -174,8 +182,10 @@ export class ApiImportGateway implements ImportGateway {
   }
 
   async preview(file: ImportFile): Promise<Result<ImportPreview, ImportError>> {
+    const part = this.part(file);
+    if (!part) return unreadable();
     try {
-      const response = await previewImport({ file: filePart(file) });
+      const response = await previewImport({ file: part });
       if (response.status === 200) return ok(toPreview(response.data as ImportPreviewDto));
       return err(importFailure(response.status, response.data));
     } catch {
@@ -188,6 +198,8 @@ export class ApiImportGateway implements ImportGateway {
     accountId: string,
     mapping: ColumnMapping | null,
   ): Promise<Result<ImportResult, ImportError>> {
+    const part = this.part(file);
+    if (!part) return unreadable();
     try {
       const response = await importStatement(
         {
@@ -200,7 +212,7 @@ export class ApiImportGateway implements ImportGateway {
               }
             : {}),
         },
-        { file: filePart(file) },
+        { file: part },
       );
       if (response.status === 200) return ok(response.data as ImportResultDto);
       return err(importFailure(response.status, response.data));
